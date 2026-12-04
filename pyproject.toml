@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reaktiv-workbook"
-version = "0.1.10"
+version = "0.1.11"
 description = "Reactive Python workbooks with a browser IDE and command-line tools"
 readme = "docs/PYTHON-PACKAGE.md"
 license = "MIT"
@@ -24,6 +24,8 @@ dependencies = [
     # Libraries a workbook uses (numpy, pandas, plotly, ...) are declared by the workbook.
     "psutil>=7.0; sys_platform != 'emscripten'",
     "fastapi>=0.115; sys_platform != 'emscripten'",
+    # FastAPI 0.165.1 passes positional arguments to get_logger, which 1.46 rejects.
+    "opentelemetry-api==1.45.2; sys_platform != 'emscripten'",
     "uvicorn>=0.30; sys_platform != 'emscripten'",
     "mcp>=1.26,<2; sys_platform != 'emscripten'",
 ]
