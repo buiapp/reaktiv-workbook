@@ -119,3 +119,10 @@ uvx twine check release/python/*
 Pushing a tag `vX.Y.Z` that matches `pyproject.toml`'s version publishes to PyPI
 (`.github/workflows/publish.yml`, trusted publishing). The core `reaktiv>=0.25.0` is a
 separate package and must be released first when it changes.
+
+The **Published PyPI smoke test** workflow installs the latest release with fresh
+dependencies every day on Python 3.12 and 3.13. It runs the same CLI and HTTP
+checks as the publish workflow and can also be started in the Actions tab. If
+either job fails, it opens a GitHub issue with a link to the run. Watch the
+repository's Issues to receive notifications. Close the issue once the problem
+is fixed so a later failure can open a new one.

@@ -1,0 +1,56 @@
+name: Published PyPI smoke test
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-pypi-smoke
+
+jobs:
+  smoke:
+    name: Published package on Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the latest release from PyPI
+        run: |
+          uv venv --python "${{ matrix.python-version }}" "$RUNNER_TEMP/pypi-smoke"
+          uv pip install --no-cache --python "$RUNNER_TEMP/pypi-smoke/bin/python" reaktiv-workbook
+      - name: Exercise the installed CLI and HTTP server
+        run: |
+          "$RUNNER_TEMP/pypi-smoke/bin/python" scripts/test-python-package.py
+
+  notify:
+    name: Report a broken PyPI install
+    needs: smoke
+    if: ${{ failure() && needs.smoke.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open a GitHub issue if none is already open
+        shell: bash
+        run: |
+          title='Published PyPI smoke test failed'
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            | jq -r --arg title "$title" '.[] | select(.title == $title) | .number')
+          if [[ -z "$existing" ]]; then
+            gh issue create --title "$title" --body "A fresh install of the published reaktiv-workbook package or its CLI/HTTP smoke test failed. See the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for the Python version, resolved dependencies, and failure details."
+          fi
