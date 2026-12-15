@@ -282,3 +282,19 @@ describe('scoped workbook action completion', () => {
     expect(labels('')?.map(item=>item.label)).toEqual(['self']);
   });
 });
+
+describe('completion trigger', () => {
+  it('opens while typing a name or after a dot, never after punctuation', async () => {
+    const {completionTriggered} = await import('./python-editor.component');
+    const {EditorState} = await import('@codemirror/state');
+    const {CompletionContext} = await import('@codemirror/autocomplete');
+    const triggered = (source:string, explicit = false) =>
+      completionTriggered(new CompletionContext(EditorState.create({doc:source}),source.length,explicit));
+    expect(triggered('[\n  "tg",')).toBe(false);
+    expect(triggered('[\n  "tg", ')).toBe(false);
+    expect(triggered('f(x)')).toBe(false);
+    expect(triggered('[\n  "tg",', true)).toBe(true);
+    expect(triggered('pri')).toBe(true);
+    expect(triggered('self.')).toBe(true);
+  });
+});

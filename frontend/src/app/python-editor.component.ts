@@ -419,6 +419,7 @@ export class PythonEditorComponent implements AfterViewInit, OnChanges, OnDestro
             // Tab/Enter are deliberate acceptance, including immediately after opening.
             interactionDelay: 0,
             override: [async (context) => {
+              if (!completionTriggered(context)) return null;
               const fallback = pythonCompletionSource(context, this.completions);
               if (!this.languageService || this.language !== 'python') return fallback;
               const node = syntaxTree(context.state).resolveInner(context.pos, -1);
@@ -608,6 +609,17 @@ export interface EditorDiagnostic {
   line: number;
   severity: 'error' | 'warning' | 'info';
   message: string;
+}
+
+/**
+ * Like VS Code, typing opens suggestions only inside an identifier or right after
+ * a member dot; punctuation such as `,` or `)` never does. Ctrl+Space always works.
+ */
+export function completionTriggered(context: CompletionContext): boolean {
+  if (context.explicit) return true;
+  const word = context.matchBefore(/[A-Za-z_][A-Za-z0-9_]*/);
+  if (word !== null && word.from < word.to) return true;
+  return context.state.sliceDoc(context.pos - 1, context.pos) === '.';
 }
 
 export function pythonCompletionSource(
