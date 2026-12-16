@@ -86,30 +86,27 @@ export interface MarkdownWidgetChange {
           <span class="eyebrow">{{ cellId }}</span>
         </div>
         <div class="toolbar-actions">
-          <div class="mode-switch" aria-label="Note source view">
-            <button
-              type="button"
-              title="Edit the note as a page (values show live)"
-              [class.active]="sourceView() === 'rendered'"
-              (click)="sourceView.set('rendered')"
-            >
-              <app-ui-icon name="edit" />
-              Rendered
-            </button>
-            <button
-              type="button"
-              title="Edit the note as raw Markdown"
-              [class.active]="sourceView() === 'raw'"
-              (click)="showRawSource()"
-            >
-              <app-ui-icon name="code" />
-              Raw
-            </button>
-          </div>
           @if (!interactive) {
             <span class="read-only-pill" title="Start the workbook to edit">Read-only</span>
           }
-          @if (sourceView() === 'rendered' && !readOnly) {
+          @if (!readOnly || showSource) {
+            <button
+              type="button"
+              class="source-toggle"
+              [class.active]="showSource"
+              [attr.aria-pressed]="showSource"
+              [title]="
+                showSource
+                  ? 'Source mode: editing the Markdown text. Switch to Live Preview (Ctrl/Cmd+Alt+E)'
+                  : 'Live Preview. Switch to Source mode to edit the Markdown text (Ctrl/Cmd+Alt+E)'
+              "
+              (click)="sourceModeToggled.emit()"
+            >
+              <app-ui-icon name="edit" />
+              Source
+            </button>
+          }
+          @if (!showSource && !readOnly) {
             <div class="insert-menu-anchor" (click)="$event.stopPropagation()">
               <button
                 type="button"
@@ -150,7 +147,7 @@ export interface MarkdownWidgetChange {
               }
             </div>
           }
-          @if (sourceView() === 'rendered') {
+          @if (!showSource) {
             <button
               type="button"
               class="toc-toggle"
@@ -198,21 +195,19 @@ export interface MarkdownWidgetChange {
         </div>
       </header>
 
-      @if (sourceView() === 'raw') {
+      @if (showSource) {
         <div class="raw-source" [style.zoom]="zoom">
           <app-python-editor
             class="raw-markdown-editor"
             language="markdown"
-            ariaLabel="Raw Markdown source"
+            appearance="document"
+            [resizable]="false"
+            ariaLabel="Note Markdown source"
             [value]="source"
             [completions]="rawCompletions()"
             [readOnly]="readOnly"
             (valueChange)="updateRawSource($event)"
           />
-          <p class="raw-hint">
-            Interpolate cells with <code>{{ '{{ name }}' }}</code>. Changes appear in the
-            Rendered view; Tab indents (Escape, then Tab, leaves the editor).
-          </p>
         </div>
       } @else {
       <div class="note-body" [class.with-toc]="tocShown()">
@@ -337,13 +332,6 @@ export interface MarkdownWidgetChange {
       display: inline-flex;
       align-items: center;
     }
-    .mode-switch {
-      display: inline-flex;
-      padding: 2px;
-      border: 1px solid light-dark(#c2c8be, #3f433d);
-      border-radius: 7px;
-      background: light-dark(#eef1eb, #1a1b19);
-    }
     .note-zoom {
       display: inline-flex;
     }
@@ -360,20 +348,6 @@ export interface MarkdownWidgetChange {
     }
     .toolbar-actions .note-zoom button:last-child {
       border-radius: 0 6px 6px 0;
-    }
-    .toolbar-actions .mode-switch button {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      min-height: 24px;
-      border: 0;
-      background: transparent;
-    }
-    .toolbar-actions .mode-switch button.active {
-      color: var(--theme-ink, light-dark(#1d1d1b, #e7e7e2));
-      background: var(--theme-paper, light-dark(#fdfdfb, #161614));
-      box-shadow: 0 0 0 1px var(--theme-line, light-dark(#e3e2dc, #33332f)),
-          0 1px 2px rgb(0 0 0 / 6%);
     }
     .toolbar-actions button,
     .toolbar-actions select {
@@ -435,21 +409,12 @@ export interface MarkdownWidgetChange {
       background: var(--panel, #f6f5f1);
       font-size: 11px;
     }
+    /* Source mode sits where the page does; line numbers hang in the left margin. */
     .raw-source {
-      width: min(900px, calc(100% - 48px));
-      margin: 22px auto 60px;
-    }
-    .raw-markdown-editor {
-      height: calc(100vh - 260px);
-      min-height: 240px;
-    }
-    .raw-markdown-editor ::ng-deep .cm-editor {
-      font-size: 12.5px;
-    }
-    .raw-hint {
-      margin: 8px 2px 0;
-      color: light-dark(#7a8075, #7f847b);
-      font-size: 11px;
+      width: min(800px, calc(100% - 24px));
+      min-height: calc(100vh - 230px);
+      margin: 0 auto;
+      padding: 56px 40px 0 0;
     }
     .note-page,
     .raw-source,
@@ -515,7 +480,8 @@ export interface MarkdownWidgetChange {
       color: light-dark(#4b36a8, #b7adff);
       font-weight: 650;
     }
-    .toolbar-actions .toc-toggle.active {
+    .toolbar-actions .toc-toggle.active,
+    .toolbar-actions .source-toggle.active {
       color: var(--theme-ink, light-dark(#1d1d1b, #e7e7e2));
       background: light-dark(#e9e8e2, #2a2a27);
     }
@@ -616,7 +582,6 @@ export interface MarkdownWidgetChange {
       font-weight: 650;
     }
     
-    .toolbar-actions .mode-switch,
     .toolbar-actions .note-zoom,
     .insert-actions,
     .widget-actions {
@@ -669,12 +634,17 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
   /** Notes this note can link to (`#note-…`), for the link dialog. */
   @Input() noteLinks: NoteLinkTarget[] = [];
   @Input() zoom = 1;
+  /** Source mode: edit the note's Markdown text in place of Live Preview (owned by the app). */
+  @Input() showSource = false;
   @Input() showInspectorAction = false;
   /** Readable but not editable (the kernel is not running). */
   @Input() readOnly = false;
   /** Widgets work (the workbook runs); true in the worksheet's reading mode too. */
   @Input() interactive = true;
   @Output() readonly sourceChange = new EventEmitter<string>();
+  /** The raw source view was closed (Done or Escape); the app clears its request. */
+  /** The Live Preview / Source mode toggle was pressed (the mode is the app's). */
+  @Output() readonly sourceModeToggled = new EventEmitter<void>();
   @Output() readonly cellSelected = new EventEmitter<string>();
   @Output() readonly linkedReset = new EventEmitter<string>();
   @Output() readonly widgetChange = new EventEmitter<MarkdownWidgetChange>();
@@ -684,7 +654,6 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
   private prosekitEditor?: ProseKitBlockEditorComponent;
 
   protected readonly copied = signal(false);
-  protected readonly sourceView = signal<'rendered' | 'raw'>('rendered');
   protected readonly imageError = signal<string | null>(null);
   protected readonly insertMenuOpen = signal(false);
   protected readonly insertMenuPosition = signal({ top: 0, left: 0 });
@@ -844,10 +813,6 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
   protected updateFromEditor(source: string): void {
     if (this.readOnly) return;
     this.sourceChange.emit(source);
-  }
-
-  protected showRawSource(): void {
-    this.sourceView.set('raw');
   }
 
   /** Raw edits replace the whole note; the page editor reloads from them. */

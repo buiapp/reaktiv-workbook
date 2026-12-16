@@ -518,6 +518,8 @@
             (actionInvoked)="triggerWidgetAction($event)"
             [noteLinks]="pane.noteLinks"
             [zoom]="pane.noteZoom"
+            [showSource]="noteSourceMode() && notesEditing()"
+            (sourceModeToggled)="toggleNoteSourceMode()"
             [viewZoom]="pane.noteZoom" [viewZoomMin]="0.7" [viewZoomMax]="1.6"
             zoomContent=".note-page, .raw-source" (viewZoomChange)="setPaneNoteZoom(pane.index, $event)"
             (sourceChange)="updatePaneNote(pane.index, $event)"

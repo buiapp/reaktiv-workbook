@@ -2051,6 +2051,12 @@ export class App implements OnInit, OnDestroy {
       { id: 'view-cells', group: 'View', label: 'Show cells', run: () => this.switchFromNotes('sheet') },
       { id: 'view-graph', group: 'View', label: 'Show graph', run: () => this.switchFromNotes('graph') },
       { id: 'view-split', group: 'View', label: 'Show side by side (split)', run: () => this.showSplit() },
+      { id: 'note-source', group: 'View',
+        label: this.noteSourceMode() && editing ? 'Edit notes in Live Preview' : 'Edit notes in Source mode',
+        shortcut: 'Ctrl/Cmd+Alt+E',
+        disabled: (this.viewMode() !== 'notes' && this.viewMode() !== 'split')
+          || this.definitionAt(this.activeNoteId())?.kind !== 'markdown',
+        run: () => this.toggleNoteSourceMode() },
     ];
     for (const action of this.actionDefinitions().filter(item => item.exposed))
       commands.push({ id: 'action-' + action.name, group: 'Actions', label: 'Run action: ' + (action.label || action.name),
@@ -3572,6 +3578,30 @@ export class App implements OnInit, OnDestroy {
    * mode; opened files, examples, and courses in reading mode.
    */
   protected readonly notesEditing = this.workbookEditing;
+
+  /**
+   * How notes are edited, like Obsidian: Live Preview (the page editor) or Source mode
+   * (the Markdown text). One choice for the window's notes; reading mode always shows
+   * the rendered page. Toggled from the note toolbar, the palette or Ctrl/Cmd+Alt+E.
+   */
+  protected readonly noteSourceMode = signal(storedFlag(NOTE_SOURCE_MODE_KEY));
+  private readonly storeNoteSourceMode = effect(() => {
+    try {
+      localStorage.setItem(NOTE_SOURCE_MODE_KEY, String(this.noteSourceMode()));
+    } catch { /* A preference only. */ }
+  });
+
+  protected toggleNoteSourceMode(): void {
+    if (this.viewMode() !== 'notes' && this.viewMode() !== 'split') return;
+    if (this.definitionAt(this.activeNoteId())?.kind !== 'markdown') return;
+    if (!this.notesEditing()) {
+      // Source mode is an editing mode: asking for it from reading mode starts editing.
+      this.setNotesEditing(true);
+      this.noteSourceMode.set(true);
+      return;
+    }
+    this.noteSourceMode.update((source) => !source);
+  }
 
   protected toggleNotesEditing(): void {
     this.setNotesEditing(!this.workbookEditing());
@@ -5553,6 +5583,12 @@ export class App implements OnInit, OnDestroy {
       this.toggleNotesEditing();
       return;
     }
+    // Ctrl/Cmd+Alt+E: Live Preview ⇄ Source mode for notes (Obsidian's toggle).
+    if (modifier && event.altKey && !event.shiftKey && key === 'e') {
+      event.preventDefault();
+      this.toggleNoteSourceMode();
+      return;
+    }
     if (modifier && key === 's') {
       event.preventDefault();
       void this.saveSheet({ saveAs: event.shiftKey });
@@ -7189,6 +7225,7 @@ function clampGraphZoom(zoom: number): number {
 }
 
 const NOTES_SIDEBAR_COLLAPSED_KEY = 'reaktiv-workbook:notes-sidebar-collapsed:v1';
+const NOTE_SOURCE_MODE_KEY = 'reaktiv-workbook:note-source-mode:v1';
 
 /** Below this width (px) the notes list starts folded and opens as a drawer over the page. */
 const NARROW_WINDOW = 900;

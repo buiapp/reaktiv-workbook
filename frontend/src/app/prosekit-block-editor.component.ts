@@ -662,6 +662,15 @@ export const PROSEKIT_BLOCK_COMMANDS: readonly ProseKitBlockCommand[] = [
       min-height: 26px;
       outline: none;
     }
+    /* Live preview (note-syntax-reveal.ts): the raw Markdown shown at the caret. */
+    .prosekit-editor ::ng-deep .note-syntax-reveal {
+      color: var(--theme-muted, light-dark(#8a8a82, #807f78));
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      white-space: pre;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     .prosekit-editor ::ng-deep .reference-presentation {
       visibility: hidden;
       margin-left: 6px;
@@ -844,6 +853,7 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
   /** Markdown last emitted (or loaded): an incoming `source` equal to it is our own echo. */
   private lastMarkdown = '';
   private conversion: typeof import('./markdown-conversion') | null = null;
+  private syntaxReveal: typeof import('./note-syntax-reveal') | null = null;
   private selectionModule: typeof import('prosekit/pm/state') | null = null;
   private readonly liveViews = new LiveNodeViews();
   private readonly assets = inject(AssetStore);
@@ -879,7 +889,11 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
   ngOnChanges(changes: SimpleChanges): void {
     const editor = this.instance;
     if (editor === null || this.conversion === null) return;
-    if (changes['readOnly']) editor.view.setProps({ editable: () => !this.readOnly });
+    if (changes['readOnly']) {
+      editor.view.setProps({ editable: () => !this.readOnly });
+      // The live-preview reveal is gated on editability; recompute without a transaction.
+      this.syntaxReveal?.refreshNoteSyntaxReveal(editor.view);
+    }
     if (
       (changes['source'] && this.source !== this.lastMarkdown) ||
       (changes['documentKey'] && !changes['documentKey'].firstChange)
@@ -918,6 +932,7 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
       codeBlock,
       pmView,
       codeHighlight,
+      syntaxReveal,
     ] = await Promise.all([
       import('prosekit/basic'),
       import('prosekit/core'),
@@ -934,9 +949,11 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
       import('prosekit/extensions/code-block'),
       import('prosekit/pm/view'),
       import('./code-highlight'),
+      import('./note-syntax-reveal'),
     ]);
     if (this.destroyed) return;
     this.conversion = conversion;
+    this.syntaxReveal = syntaxReveal;
     this.selectionModule = state;
     this.triggerAutocomplete = autocompleteExtension.triggerAutocomplete;
     blockHandle.registerBlockHandleRootElement();
@@ -964,6 +981,8 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
         parseDOM: (element: HTMLElement) => element.getAttribute('data-layout') || null,
       }),
       noteNodes.defineNoteNodes(this.nodeRenderer, this.liveViews),
+      // Obsidian-style reveal of raw Markdown at the caret (lazy, note-syntax-reveal.ts).
+      syntaxReveal.defineNoteSyntaxReveal({ isEditable: () => !this.readOnly }),
       // Syntax highlighting of ```python, ```sql, … (code-highlight.ts, Shiki, lazy).
       codeBlock.defineCodeBlockHighlight({
         parser: codeHighlight.editorCodeParser(pmView.Decoration),

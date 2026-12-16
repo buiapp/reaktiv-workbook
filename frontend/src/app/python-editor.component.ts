@@ -37,7 +37,7 @@ export interface PythonCompletion {
 @Component({
   selector: 'app-python-editor',
   template: '<div #mount class="editor-mount"></div>',
-  host: { '[class.resizable]': 'resizable', '[class.console-prompt]': 'consoleMode' },
+  host: { '[class.resizable]': 'resizable', '[class.console-prompt]': 'consoleMode', '[class.document]': "appearance === 'document'" },
   styles: `
     :host {
       display: block;
@@ -148,6 +148,46 @@ export interface PythonCompletion {
     .editor-mount ::ng-deep .cm-activeLine {
       background: rgb(199 243 107 / 12%);
     }
+    /* Document appearance: Markdown laid out like the note page (Obsidian's source mode). */
+    :host(.document) .editor-mount ::ng-deep .cm-editor {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: light-dark(#262624, #e4e4df);
+      font: 16.5px/1.72 system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    /* CodeMirror's base theme sets a monospace family on the scroller. */
+    :host(.document) .editor-mount ::ng-deep .cm-scroller {
+      font-family: inherit;
+      line-height: inherit;
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-editor.cm-focused {
+      outline: none;
+      box-shadow: none;
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-content {
+      padding: 0 0 30vh;
+      caret-color: var(--theme-purple, light-dark(#7157d9, #8975f2));
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-gutters {
+      border: 0;
+      background: transparent;
+      font: 12px/1.72 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-lineNumbers .cm-gutterElement {
+      padding: 0 14px 0 4px;
+      color: light-dark(#a9ada5, #5f635c);
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-activeLine,
+    :host(.document) .editor-mount ::ng-deep .cm-activeLineGutter {
+      background: transparent;
+    }
+    :host(.document) .editor-mount ::ng-deep .cm-live-value {
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: var(--theme-purple, light-dark(#6a4fd6, #a998f5));
+      background: light-dark(rgb(113 87 217 / 10%), rgb(137 117 242 / 18%));
+    }
     .editor-mount ::ng-deep .cm-activeLineGutter {
       color: light-dark(#40463c, #b5bbb2);
       background: rgb(199 243 107 / 28%);
@@ -169,6 +209,11 @@ export class PythonEditorComponent implements AfterViewInit, OnChanges, OnDestro
   @Output() readonly cancelCommand = new EventEmitter<void>();
   /** Syntax used for highlighting and indentation. */
   @Input() language: 'python' | 'markdown' = 'python';
+  /**
+   * `document` lays Markdown out like the note page: proportional type, sized headings,
+   * muted syntax and `{{ … }}` live values marked (the note's source mode).
+   */
+  @Input() appearance: 'code' | 'document' = 'code';
   /** Show a resize handle so the editor height can be dragged. */
   @Input() resizable = true;
   @Input() ariaLabel = 'Python source';
@@ -202,13 +247,13 @@ export class PythonEditorComponent implements AfterViewInit, OnChanges, OnDestro
   async ngAfterViewInit(): Promise<void> {
     const [
       { python },
-      { markdown },
+      { markdown, markdownLanguage },
       { autocompletion, completionStatus, acceptCompletion, closeCompletion },
       { indentWithTab, insertNewlineAndIndent },
       { indentUnit, HighlightStyle, syntaxHighlighting, syntaxTree },
       { tags },
       { EditorState, Prec, Compartment },
-      { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, ViewPlugin, hoverTooltip, hasHoverTooltips, closeHoverTooltips, showTooltip, tooltips, placeholder },
+      { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, Decoration, MatchDecorator, ViewPlugin, hoverTooltip, hasHoverTooltips, closeHoverTooltips, showTooltip, tooltips, placeholder },
       { minimalSetup },
       { search, searchKeymap, openSearchPanel },
     ] = await Promise.all([
@@ -345,7 +390,7 @@ export class PythonEditorComponent implements AfterViewInit, OnChanges, OnDestro
           minimalSetup,
           ...(this.searchEnabled ? [search({ top: true }), keymap.of(searchKeymap)] : []),
           readOnlyCompartment.of(readOnlyExtension(this.readOnly)),
-          this.language === 'markdown' ? markdown() : python(),
+          this.language === 'markdown' ? markdown({ base: markdownLanguage }) : python(),
           indentUnit.of(this.language === 'markdown' ? '  ' : '    '),
           // Theme-aware token colours (light-dark pairs follow the app's colour scheme);
           // CodeMirror's default style only suits light backgrounds.
@@ -369,6 +414,26 @@ export class PythonEditorComponent implements AfterViewInit, OnChanges, OnDestro
               { tag: [tags.processingInstruction, tags.meta], color: 'light-dark(#989e94, #7c8178)' },
             ]),
           ),
+          ...(this.appearance === 'document' ? [
+            syntaxHighlighting(HighlightStyle.define([
+              { tag: tags.heading1, fontSize: '2.05em', lineHeight: '1.3' },
+              { tag: tags.heading2, fontSize: '1.4em' },
+              { tag: tags.heading3, fontSize: '1.15em' },
+              { tag: tags.strikethrough, textDecoration: 'line-through' },
+              { tag: tags.monospace, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.9em' },
+            ])),
+            ViewPlugin.fromClass(class {
+              decorations;
+              private readonly matcher = new MatchDecorator({
+                regexp: /\{\{[^{}\n]*\}\}/g,
+                decoration: Decoration.mark({ class: 'cm-live-value' }),
+              });
+              constructor(view: EditorViewType) { this.decorations = this.matcher.createDeco(view); }
+              update(update: import('@codemirror/view').ViewUpdate) {
+                this.decorations = this.matcher.updateDeco(update, this.decorations);
+              }
+            }, { decorations: plugin => plugin.decorations }),
+          ] : []),
           // Popovers must escape resizable hosts, which clip their contents.
           placeholderCompartment.of(placeholder(this.placeholder)),
           tooltips({parent: document.body, position: 'fixed'}),

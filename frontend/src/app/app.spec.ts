@@ -5250,6 +5250,44 @@ describe('Notes reading mode', () => {
   });
 });
 
+describe('Note Source mode', () => {
+  it('toggles Live Preview and Source mode with Ctrl/Cmd+Alt+E and keeps it on Escape', async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [{ provide: RuntimeService, useValue: new RuntimeServiceStub() }],
+    }).compileComponents();
+    const fixture = createWithFinancialModel();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const app = fixture.componentInstance as unknown as {
+      noteSourceMode: () => boolean;
+      notesEditing: () => boolean;
+    };
+    expect(compiled.querySelector('.raw-markdown-editor')).toBeNull();
+    const press = (init: KeyboardEventInit) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ...init }));
+      fixture.detectChanges();
+    };
+
+    press({ key: 'E', metaKey: true, altKey: true });
+    expect(app.noteSourceMode()).toBe(true);
+    expect(app.notesEditing()).toBe(true);
+    await vi.waitFor(() => expect(compiled.querySelector('.raw-markdown-editor')).not.toBeNull());
+    expect(localStorage.getItem('reaktiv-workbook:note-source-mode:v1')).toBe('true');
+
+    // A mode, not a dialog: Escape leaves it alone.
+    press({ key: 'Escape' });
+    expect(app.noteSourceMode()).toBe(true);
+
+    press({ key: 'E', metaKey: true, altKey: true });
+    expect(app.noteSourceMode()).toBe(false);
+    expect(compiled.querySelector('.raw-markdown-editor')).toBeNull();
+  });
+});
+
 describe('isExampleFile', () => {
   it('treats files in an examples folder (and its course folders) as templates', () => {
     expect(isExampleFile('/repo/examples/project-planner.workbook.py')).toBe(true);

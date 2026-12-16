@@ -66,11 +66,18 @@ describe('Note page editor', () => {
     expect(image.getAttribute('height')).toBe('180');
   });
 
-  it('edits the same note in the raw and rendered views', async () => {
+  it('edits the note source view and returns to the page', async () => {
     const { fixture, emitted } = await mountNote('# Note\n\nFirst paragraph\n');
     const buttons = () => [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
 
-    buttons().find((button) => button.textContent?.trim() === 'Raw')!.click();
+    // Live Preview by default; Source mode is a toggle whose state the app owns.
+    expect(buttons().find((button) => button.textContent?.trim() === 'Raw')).toBeUndefined();
+    expect(
+      buttons().find((button) => button.textContent?.trim() === 'Source')?.getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(fixture.nativeElement.querySelector('.note-page')).not.toBeNull();
+
+    fixture.componentRef.setInput('showSource', true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.raw-markdown-editor')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.note-page')).toBeNull();
@@ -80,7 +87,13 @@ describe('Note page editor', () => {
       edited,
     );
     fixture.componentRef.setInput('source', edited);
-    buttons().find((button) => button.textContent?.trim() === 'Rendered')!.click();
+    const toggled: number[] = [];
+    fixture.componentInstance.sourceModeToggled.subscribe(() => toggled.push(1));
+    const sourceToggle = buttons().find((button) => button.textContent?.trim() === 'Source')!;
+    expect(sourceToggle.getAttribute('aria-pressed')).toBe('true');
+    sourceToggle.click();
+    expect(toggled).toEqual([1]);
+    fixture.componentRef.setInput('showSource', false);
     fixture.detectChanges();
     await vi.waitFor(() =>
       expect(fixture.nativeElement.querySelector('.ProseMirror strong')?.textContent).toBe('raw'),
