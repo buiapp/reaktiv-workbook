@@ -50,6 +50,11 @@ containing the file and its images. Open the ZIP directly in the app.
 
 - **+** in the notes list adds a page. Drag notes to reorder them, or onto another note
   to nest them.
+- To give a note an icon, hover it in the notes list, click **…** and choose **Icon…**.
+  The icon is the emoji at the start of the note's title (`# 🚛 Container`), so typing
+  one there works too. On a note with subnotes, hover the icon to collapse or expand
+  them.
+- The notes list's options button turns **Show previews** off to list titles only.
 - Markdown cells created in the grid are text and headings for the sheet, not pages.
   **Show in Notes** in the cell panel turns one into a page.
 - The **Contents** button lists the note's headings.

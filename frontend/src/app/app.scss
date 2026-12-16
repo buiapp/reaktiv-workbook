@@ -568,8 +568,7 @@ button:disabled {
   font-weight: 600;
 }
 
-.note-list-item small,
-.note-save-hint {
+.note-list-item small {
   margin-top: 3px;
   color: var(--muted);
   font-size: 9px;
@@ -1992,6 +1991,22 @@ button.log-cell:hover {
   text-align: left;
 }
 
+/* Icon and label centred on one line; emoji get the 16px box SVG icons have. */
+.cell-context-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cell-context-menu .menu-emoji {
+  display: inline-grid;
+  width: 16px;
+  flex: 0 0 16px;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .cell-context-menu button:hover {
   background: light-dark(#eef7dc, #161a0f);
 }
@@ -2462,15 +2477,11 @@ button.log-cell:hover {
 .note-sidebar-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
   padding: 8px 4px 0;
   border-top: 1px solid var(--line);
-}
-.note-save-hint {
-  margin: 0;
-  font-size: 11.5px;
 }
 .text-button {
   padding: 4px 8px;

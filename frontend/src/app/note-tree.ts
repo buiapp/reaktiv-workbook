@@ -17,7 +17,18 @@ export function canNestNote(id: string, parent: string, parents: NoteParents): b
   while (parent) { if (seen.has(parent)) return false; seen.add(parent); parent = parents[parent]; }
   return true;
 }
-export interface NoteTreeItem { id: string; title: string; excerpt: string; source: string; }
+/** `icon`: the emoji a note's title starts with, shown in the list's leading column. */
+export interface NoteTreeItem { id: string; title: string; excerpt: string; source: string; icon?: string; }
+// Characters drawn as emoji: not text symbols such as © or ™ unless they ask for emoji (U+FE0F).
+const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\ufe0f|\p{Regional_Indicator}|\u20e3/u;
+/** A title's leading emoji (one grapheme: flags, keycaps, skin tones and joined sequences
+ * included) as the note's icon, and the title without it. */
+export function splitNoteIcon(title: string): {icon: string; title: string} {
+  const first = new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment(title).containing(0)?.segment ?? '';
+  if (!first || !EMOJI.test(first)) return {icon: '', title};
+  const rest = title.slice(first.length).trim();
+  return rest ? {icon: first, title: rest} : {icon: '', title};
+}
 export interface NoteTreeRow { note: NoteTreeItem; depth: number; hasChildren: boolean; expanded: boolean; }
 export function noteTreeRows(notes: readonly NoteTreeItem[], parents: NoteParents, collapsed: ReadonlySet<string>, query = ''): NoteTreeRow[] {
   const children = new Map<string, NoteTreeItem[]>();
@@ -41,4 +52,17 @@ export function noteTreeRows(notes: readonly NoteTreeItem[], parents: NoteParent
     if (expanded) for (const note of [...nested].reverse()) pending.push({note, depth: item.depth + 1});
   }
   return rows;
+}
+/** The note's source with `icon` (or none, for '') leading its title heading — the same
+ * heading `markdownTitle` reads: the first `#` heading, else the first heading of any
+ * level. A note without a heading gets one, titled `fallback`. */
+export function withNoteIcon(source: string, icon: string, fallback: string): string {
+  const lines = source.split('\n');
+  let index = lines.findIndex(line => /^#\s+\S/.test(line));
+  if (index < 0) index = lines.findIndex(line => /^#{2,6}\s+\S/.test(line));
+  if (index < 0) return icon ? `# ${icon} ${fallback}\n\n${source}` : source;
+  const [, hashes, text] = /^(#{1,6})\s+(.*?)\s*$/.exec(lines[index])!;
+  const title = splitNoteIcon(text).title;
+  lines[index] = `${hashes} ${icon ? `${icon} ` : ''}${title}`;
+  return lines.join('\n');
 }

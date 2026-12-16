@@ -1480,6 +1480,14 @@
           >
             <app-ui-icon name="export" />
           </button>
+          <app-view-options label="Notes list options" [compact]="true">
+            <section class="options-section" aria-label="Notes list"><h3>Notes list</h3>
+              <label class="inline-toggle" title="Show a line of each note's text under its title">
+                <input type="checkbox" aria-label="Show note previews" [checked]="notePreviews()" (change)="setNotePreviews($any($event.target).checked)" />
+                Show previews
+              </label>
+            </section>
+          </app-view-options>
         </div>
         <div class="note-list-tools">
           <input
@@ -1502,12 +1510,9 @@
             <option value="sheet">Sheet order</option>
           </select>
         </div>
-        <app-note-tree [notes]="treeNotes()" [parents]="validNoteParents()" [selected]="activeNoteId()" [query]="noteQuery()" (picked)="selectNote($event)" (reparented)="organizeNote($event.id, $event.parent)" (reordered)="organizeNote($event.id, $event.parent, $event.before)" (contextRequested)="openNoteContextMenu($event)" />
+        <app-note-tree [notes]="treeNotes()" [previews]="notePreviews()" [parents]="validNoteParents()" [selected]="activeNoteId()" [query]="noteQuery()" (picked)="selectNote($event)" (reparented)="organizeNote($event.id, $event.parent)" (reordered)="organizeNote($event.id, $event.parent, $event.before)" (contextRequested)="openNoteContextMenu($event)" />
         @if (definitionAt(activeNoteId())?.kind === 'markdown' && notesEditing()) {
           <div class="note-sidebar-actions">
-            <span class="note-save-hint" title="Saving writes all notes and cells to one .workbook.py file">
-              Edits apply as you type
-            </span>
             <button class="text-button danger" type="button" (click)="deleteSelectedNote()">
               Delete note
             </button>
@@ -1518,9 +1523,14 @@
 
     @if (noteContextMenu(); as menu) {
       <div class="cell-context-menu note-context-menu" role="menu" aria-label="Note actions" tabindex="-1" [appKeepInView]="menu" (click)="$event.stopPropagation()">
+        <button type="button" role="menuitem" [disabled]="!kernelRunning()" (click)="openNoteIconPicker(menu)"><span class="menu-emoji" aria-hidden="true">{{ noteIconOf(menu.id) || '🙂' }}</span> Icon…</button>
         <button type="button" role="menuitem" [disabled]="!kernelRunning()" (click)="noteContextMenu.set(null); createSubnote(menu.id)"><app-ui-icon name="plus" /> Add subnote</button>
         <button type="button" role="menuitem" class="danger" [disabled]="!kernelRunning()" (click)="noteContextMenu.set(null); deleteNote(menu.id)"><app-ui-icon name="trash" /> Delete note</button>
       </div>
+    }
+
+    @if (noteIconPicker(); as picker) {
+      <app-note-icon-picker [appKeepInView]="picker" (click)="$event.stopPropagation()" [current]="noteIconOf(picker.id)" (picked)="setNoteIcon(picker.id, $event)" (closed)="noteIconPicker.set(null)" />
     }
 
     <aside

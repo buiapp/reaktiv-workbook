@@ -16,7 +16,7 @@ let nextId = 0;
     <button #trigger type="button" class="view-options-button" [attr.popovertarget]="id"
       [attr.aria-label]="label()" [title]="label()">
       <app-ui-icon name="settings" />
-      <span class="label">Options</span>
+      @if (!compact()) { <span class="label">Options</span> }
     </button>
     <div #panel class="view-options-panel" popover [id]="id" role="dialog" [attr.aria-label]="label()"
       (toggle)="place($event)">
@@ -38,6 +38,8 @@ let nextId = 0;
 })
 export class ViewOptionsComponent {
   readonly label = input('View options');
+  /** Icon only (labelled by aria-label), for tight headers such as the notes list. */
+  readonly compact = input(false);
   protected readonly id = `view-options-${nextId++}`;
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');

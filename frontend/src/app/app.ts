@@ -65,7 +65,8 @@ import { SelectionNavigationComponent } from './selection-navigation.component';
 import { EMPTY_SELECTION_HISTORY, visitSelection, adjacentSelection, renameSelections, type SelectionHistory, type SelectionLocation } from './selection-history';
 import { LinkedInputComponent } from './linked-input.component';
 import { NoteTreeComponent } from './note-tree.component';
-import { normalizeNoteParents, canNestNote, type NoteParents } from './note-tree';
+import { NoteIconPickerComponent } from './note-icon-picker.component';
+import { normalizeNoteParents, canNestNote, splitNoteIcon, withNoteIcon, type NoteParents } from './note-tree';
 import { CellSearchComponent } from './cell-search.component';
 import { CellFocusComponent } from './cell-focus.component';
 import { SheetExtentComponent } from './sheet-extent.component';
@@ -326,6 +327,7 @@ function readEditorExpanded(): boolean {
     AgentActivityComponent,
     AgentCellFeedbackComponent,
     NoteTreeComponent,
+    NoteIconPickerComponent,
     LinkedInputComponent,
     CellMemoryComponent,
     CellTypeBadgeComponent,
@@ -4262,12 +4264,44 @@ export class App implements OnInit, OnDestroy {
   protected readonly noteOrder = signal<string[]>([]);
   protected readonly noteParents = signal<NoteParents>({});
   protected readonly noteContextMenu = signal<{id: string; x: number; y: number} | null>(null);
+  /** The icon picker, opened from a note's menu at the same place. */
+  protected readonly noteIconPicker = signal<{id: string; x: number; y: number} | null>(null);
+  protected noteIconOf(id: string): string {
+    const note = this.definitionAt(id);
+    return note ? splitNoteIcon(this.noteTitle(note)).icon : '';
+  }
+  protected openNoteIconPicker(menu: {id: string; x: number; y: number}): void {
+    this.noteContextMenu.set(null);
+    if (!this.requireKernel()) return;
+    this.noteIconPicker.set(menu);
+  }
+  /** The icon is the title's leading emoji: rewrite it in the note's heading (one undo step). */
+  protected setNoteIcon(id: string, icon: string): void {
+    this.noteIconPicker.set(null);
+    if (!this.requireKernel()) return;
+    if (id === this.activeNoteId()) this.commitNoteDraftIfNeeded(false);
+    const note = this.definitionAt(id);
+    if (note?.kind !== 'markdown' || !isNotePage(note)) return;
+    const source = withNoteIcon(note.source, icon, splitNoteIcon(this.noteTitle(note)).title);
+    if (source === note.source) return;
+    this.recordHistory(true, icon ? 'Note icon' : 'Remove note icon');
+    this.cells.update(cells => cells.map(cell => cell.id === id ? { ...cell, source } : cell));
+    if (id === this.activeNoteId()) this.noteDraft.set(source);
+    if (this.selectedId() === id) this.editorSource = source;
+    void this.evaluateGraph();
+  }
+  /** Notes list rows with a preview line under the title; off lists titles only (a viewer preference). */
+  protected readonly notePreviews = signal(storedFlag(NOTE_PREVIEWS_KEY, true));
+  protected setNotePreviews(show: boolean): void {
+    this.notePreviews.set(show);
+    try { localStorage.setItem(NOTE_PREVIEWS_KEY, String(show)); } catch { /* This session still uses it. */ }
+  }
   protected openNoteContextMenu(menu: {id: string; x: number; y: number}): void {
     this.closeTransientMenus(); this.noteContextMenu.set(menu);
     requestAnimationFrame(() => (document.querySelector<HTMLElement>('.note-context-menu [role="menuitem"]:not(:disabled)') ?? document.querySelector<HTMLElement>('.note-context-menu'))?.focus());
   }
   protected readonly validNoteParents = computed(() => normalizeNoteParents(this.notePages(), this.noteParents()));
-  protected readonly treeNotes = computed(() => this.orderedNotes().map(note => ({id: note.id, title: this.noteTitle(note), excerpt: this.noteExcerpt(note), source: note.source})));
+  protected readonly treeNotes = computed(() => this.orderedNotes().map(note => ({...splitNoteIcon(this.noteTitle(note)), id: note.id, excerpt: this.noteExcerpt(note), source: note.source})));
   protected organizeNote(id: string, parent: string, before?: string | null): void {
     if (!this.notePages().some(note => note.id === id) || parent && !this.notePages().some(note => note.id === parent) || !canNestNote(id, parent, this.validNoteParents())) return;
     if (before === undefined && (this.validNoteParents()[id] ?? '') === parent) return;
@@ -4615,6 +4649,7 @@ export class App implements OnInit, OnDestroy {
 
   protected closeTransientMenus(): void {
     this.noteContextMenu.set(null);
+    this.noteIconPicker.set(null);
     this.closeCellContextMenu();
     this.sheetMenu.set(null);
     this.headerMenu.set(null);
@@ -7280,6 +7315,7 @@ function clampGraphZoom(zoom: number): number {
 
 const NOTES_SIDEBAR_COLLAPSED_KEY = 'reaktiv-workbook:notes-sidebar-collapsed:v1';
 const NOTE_SOURCE_MODE_KEY = 'reaktiv-workbook:note-source-mode:v1';
+const NOTE_PREVIEWS_KEY = 'reaktiv-workbook:note-previews:v1';
 
 /** Below this width (px) the notes list starts folded and opens as a drawer over the page. */
 const NARROW_WINDOW = 900;

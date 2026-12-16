@@ -4566,6 +4566,36 @@ describe('App', () => {
     expect(app.variables()).toEqual({ REGION: 'EU' });
   });
 
+  it('sets, replaces and removes a note icon in its title heading, with undo', () => {
+    const fixture = TestBed.createComponent(App); fixture.detectChanges();
+    const app = fixture.componentInstance as unknown as {
+      cells: ReturnType<typeof signal<CellDefinition[]>>;
+      pendingStart: ReturnType<typeof signal<boolean>>;
+      activeNoteId: ReturnType<typeof signal<string>>;
+      noteDraft: ReturnType<typeof signal<string>>;
+      treeNotes(): {id: string; title: string; icon?: string}[];
+      setNoteIcon(id: string, icon: string): void;
+      undo(): void;
+    };
+    app.pendingStart.set(false);
+    app.cells.set([{id: 'A1', kind: 'markdown', source: '# Plan\n\nText', enabled: true},
+      {id: 'A2', kind: 'markdown', source: '# Other', enabled: true}]);
+    app.activeNoteId.set('A2'); app.noteDraft.set('# Other');
+    app.setNoteIcon('A1', '🚛');
+    expect(app.cells()[0].source).toBe('# 🚛 Plan\n\nText');
+    expect(app.treeNotes()[0]).toMatchObject({title: 'Plan', icon: '🚛'});
+    app.setNoteIcon('A1', '🚀');
+    app.setNoteIcon('A1', '');
+    expect(app.cells()[0].source).toBe('# Plan\n\nText');
+    expect(app.treeNotes()[0].icon).toBe('');
+    app.undo();
+    expect(app.cells()[0].source).toBe('# 🚀 Plan\n\nText');
+    // The open note follows too, so the page editor shows the new heading.
+    app.setNoteIcon('A2', '⭐');
+    expect(app.noteDraft()).toBe('# ⭐ Other');
+    fixture.destroy();
+  });
+
   it('refuses agent package activation while the settings hold unapplied environment edits', async () => {
     const fixture = createWithFinancialModel(); fixture.detectChanges(); await fixture.whenStable();
     const app = fixture.componentInstance as unknown as {
