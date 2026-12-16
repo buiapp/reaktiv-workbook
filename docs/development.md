@@ -100,24 +100,30 @@ Never turn JSON keys into CSS properties or inject JSON as stylesheet text.
 
 ```bash
 npm ci
-npm run package:python        # wheel and sdist in release/python/
+npm run package:python        # wheels and sdists in release/python/ and release/dataworkbook/
 ```
 
 The script builds the frontend with tracked examples, copies it into
 `python/reaktiv_workbook/web/`, adds third-party licence notices and runs
 `uv build --no-sources`. Installed users need neither Node nor the checkout.
 
+It also builds `dataworkbook`, the upcoming name of the package
+(`packages/dataworkbook/`). Until the rename it only installs `reaktiv-workbook`: the
+script gives it the version from `pyproject.toml` and pins `reaktiv-workbook` to that
+same version, so a release still only bumps `pyproject.toml` and `package.json`.
+
 Check the artifact in a clean environment before publishing:
 
 ```bash
 uv venv /tmp/rw-release
-uv pip install --no-config --python /tmp/rw-release/bin/python release/python/*.whl
+uv pip install --no-config --python /tmp/rw-release/bin/python release/python/*.whl release/dataworkbook/*.whl
 /tmp/rw-release/bin/python scripts/test-python-package.py
-uvx twine check release/python/*
+uvx twine check release/python/* release/dataworkbook/*
 ```
 
 Pushing a tag `vX.Y.Z` that matches `pyproject.toml`'s version publishes to PyPI
-(`.github/workflows/publish.yml`, trusted publishing). The core `reaktiv>=0.25.0` is a
+(`.github/workflows/publish.yml`, trusted publishing): first `reaktiv-workbook`, then
+`dataworkbook`. Both PyPI projects trust that workflow in the `pypi` environment. The core `reaktiv>=0.25.0` is a
 separate package and must be released first when it changes.
 
 The **Published PyPI smoke test** workflow installs the latest release with fresh

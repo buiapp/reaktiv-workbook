@@ -31,15 +31,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run package:python
-      - name: Smoke-test the wheel in a clean environment
+      - name: Smoke-test the wheels in a clean environment
         run: |
           uv venv /tmp/smoke --python 3.12
-          uv pip install --python /tmp/smoke/bin/python release/python/*.whl
+          uv pip install --python /tmp/smoke/bin/python release/python/*.whl release/dataworkbook/*.whl
           /tmp/smoke/bin/python scripts/test-python-package.py
+          /tmp/smoke/bin/python -c "import dataworkbook, reaktiv_workbook"
       - uses: actions/upload-artifact@v4
         with:
           name: python-package
           path: release/python/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataworkbook-package
+          path: release/dataworkbook/
 
   publish:
     name: Upload to PyPI
@@ -54,5 +59,22 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: python-package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # The upcoming name. It pins the reaktiv-workbook release above, so it uploads after it.
+  publish-dataworkbook:
+    name: Upload dataworkbook to PyPI
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/dataworkbook/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dataworkbook-package
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
