@@ -1560,6 +1560,27 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('opens the note listed first in the notes order, not the first in the file', async () => {
+    localStorage.removeItem('reaktiv-workbook:note-sort:v1');
+    const fixture = createWithFinancialModel();
+    fixture.detectChanges(); await fixture.whenStable();
+    const app = fixture.componentInstance as unknown as {
+      openDocument(document: SheetDocument, start: boolean): void;
+      viewMode: ReturnType<typeof signal<string>>;
+      activeNoteId(): string; noteDraft(): string;
+    };
+    const document = createSheetDocument('Ordered notes', 2, 4, ['A1', 'A2', 'A3'].map(id => (
+      {id, kind: 'markdown' as const, source: '# Note ' + id, enabled: true})));
+    // Manual order puts A3 first, but A3 is nested under A1: the list's top row is A2.
+    document.layout.noteOrder = ['A3', 'A2', 'A1'];
+    document.layout.noteParents = {A3: 'A1'};
+    app.viewMode.set('notes');
+    app.openDocument(document, true);
+    expect(app.activeNoteId()).toBe('A2');
+    expect(app.noteDraft()).toBe('# Note A2');
+    fixture.destroy();
+  });
+
   it.each([['A2', 'notes'], ['Guide!A2', 'notes'], ['Guide!A2', 'split']])('shows the opened note %s in %s before and after starting Python', async (noteId, view) => {
     const fixture = createWithFinancialModel();
     fixture.detectChanges(); await fixture.whenStable();

@@ -4247,6 +4247,12 @@ export class App implements OnInit, OnDestroy {
     sortNotes(this.notePages(), this.noteSort(), this.noteOrder(), (note) => this.noteTitle(note)),
   );
 
+  /** The note at the top of the notes list: its first top-level note in the shown order. */
+  private firstListedNote(): CellDefinition | undefined {
+    const parents = this.validNoteParents();
+    return this.orderedNotes().find((note) => !parents[note.id]);
+  }
+
   protected setNoteSort(sort: string): void {
     if (!isNoteSort(sort)) return;
     this.noteSort.set(sort);
@@ -4617,7 +4623,7 @@ export class App implements OnInit, OnDestroy {
     const active = this.activeNoteId(), previousSelection = this.selectedId();
     this.selectCell(id); this.deleteSelected();
     if (id !== active) { this.selectCell(previousSelection); return; }
-    const next = this.notePages()[0];
+    const next = this.firstListedNote();
     if (next) {
       this.activeNoteId.set(next.id); this.noteDraft.set(next.source);
       const [sheet] = splitCellId(next.id);
@@ -6476,7 +6482,7 @@ export class App implements OnInit, OnDestroy {
     const active = this.definitionAt(this.activeNoteId());
     if (active?.kind === 'markdown' && isNotePage(active)) return active;
     const selected = this.definitionAt(this.selectedId());
-    return selected?.kind === 'markdown' && isNotePage(selected) ? selected : this.notePages()[0];
+    return selected?.kind === 'markdown' && isNotePage(selected) ? selected : this.firstListedNote();
   }
 
   private openDocument(
@@ -6581,7 +6587,7 @@ export class App implements OnInit, OnDestroy {
     this.selectionAnchor = this.selectedId();
     this.resetCellDrafts();
     this.syncEditor();
-    const firstNote = document.cells.find(isNotePage);
+    const firstNote = this.firstListedNote();
     if (firstNote !== undefined) {
       this.activeNoteId.set(firstNote.id);
       this.noteDraft.set(firstNote.source);
