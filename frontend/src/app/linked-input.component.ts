@@ -7,7 +7,6 @@ import { pythonLiteral } from './input-widgets';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section aria-label="Linked input value">
     <header><strong>{{ override() === undefined && !runtimeOverride() ? 'Derived value' : 'Overridden' }}</strong><button type="button" [disabled]="readOnly() || (override() === undefined && !runtimeOverride())" (click)="clear()">Reset to derived value</button></header>
-    <p>Source changes recompute this value. An optional computation can keep the previous value. Editing the derivation or resetting starts fresh.</p>
     <p>Manual value (Python literal)</p>
     <app-python-editor [value]="draft()" [readOnly]="readOnly()" [resizable]="false" ariaLabel="Linked input manual value" (valueChange)="edit($event)" (commit)="apply()" />
     <button type="button" [disabled]="readOnly() || !draft().trim()" (click)="apply()">Set override</button>

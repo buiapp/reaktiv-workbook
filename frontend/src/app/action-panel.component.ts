@@ -195,8 +195,8 @@ import { renderTableHtml } from './data-table';
             @else if (applying) { <p class="muted">Wait for the current changes to finish applying.</p> }
             </section>
             <section class="argument-section" aria-label="Action arguments">
-            <h4>Arguments</h4>
-            @if (!item.parameters.length) { <p class="muted">This action takes no arguments.</p> }
+            @if (item.parameters.length) { <h4>Arguments</h4> }
+
             @for (parameter of item.parameters; track parameter.name) {
               @let form = arguments[parameter.name];
               <div class="action-argument">
@@ -302,7 +302,6 @@ import { renderTableHtml } from './data-table';
               <details class="secondary-section">
                 <summary>Use in notes</summary>
                 <label>Button link<input readonly [value]="'[' + item.label + '](#sheet-action:' + item.name + ')'" (focus)="$any($event.target).select()" /></label>
-                <p class="muted">Button clicks capture bound cell values once. Required arguments without bindings open the run form. Input changes never run an action automatically.</p>
               </details>
             }
     }

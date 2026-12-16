@@ -19,13 +19,6 @@ import type { CellDefinition, CellResult, ResourceUsage } from './sheet.types';
       <div class="usage-details" [appKeepInView]="point">
         <strong>Workbook resource usage</strong>
         <p>{{ memoryLabel() }} · CPU {{ cpuLabel() }}</p>
-        @if (usage()?.memoryKind === 'wasm') {
-          <p>Allocated Python heap. The browser does not expose CPU usage or resident RAM for individual workbooks.</p>
-        } @else {
-          <p>Python kernel process, including its runtime and loaded packages. App windows and child processes are excluded.</p>
-          <p>CPU is averaged between samples. 100% means one full CPU core; multiple cores can exceed 100%.</p>
-        }
-        <small>Usage updates every 2 seconds while this window is visible. — means unavailable or waiting for a sample.</small>
         <app-cell-performance [cells]="cells()" [results]="results()" (navigate)="inspect($event)" />
       </div>
       }

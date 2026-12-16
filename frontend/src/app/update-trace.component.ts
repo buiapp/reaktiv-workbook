@@ -52,7 +52,6 @@ import { UPDATE_STATES, updateExplanation, updatePath } from './update-trace';
             </div>
           </div>
         } @else { <p>Select a cell to inspect its last update.</p> }
-        @if (controls()) { <small>Observed dependencies and published versions; no extra evaluation. Badges persist until another update. Equality decisions identify boundaries, not proof of a bug.</small> }
       } @else { <p>Run an update with a current kernel to see execution and equality outcomes. Saved outputs and older kernels do not provide this trace.</p> }
     }
   `,

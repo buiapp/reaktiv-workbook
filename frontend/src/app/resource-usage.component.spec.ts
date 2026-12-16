@@ -11,7 +11,8 @@ describe('workbook resource usage', () => {
     fixture.nativeElement.querySelector('details').open = true;
     fixture.componentInstance.reposition();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('App windows and child processes are excluded');
+    // The details repeat the labelled reading: resident RAM of the kernel, CPU across cores.
+    expect(fixture.nativeElement.querySelector('.usage-details').textContent).toContain('Kernel RAM 2.00 GiB · CPU 175.5%');
     fixture.destroy();
   });
 
@@ -24,7 +25,8 @@ describe('workbook resource usage', () => {
     fixture.nativeElement.querySelector('details').open = true;
     fixture.componentInstance.reposition();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('browser does not expose CPU usage');
+    // Labelled Heap, never RAM, and CPU stays unavailable rather than inferred.
+    expect(fixture.nativeElement.querySelector('.usage-details').textContent).toContain('Heap 128 MiB · CPU —');
     fixture.componentRef.setInput('usage', null);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('summary').textContent).toContain('Kernel RAM — · CPU —');

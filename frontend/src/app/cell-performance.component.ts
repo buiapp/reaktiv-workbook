@@ -26,7 +26,7 @@ type Metric = 'evaluation' | 'output' | 'size';
           </li>
         }
       </ol>
-      <small>Top {{ ranked().length }} cells. Values are observations, not an additive request breakdown.</small>
+      <small>Top {{ ranked().length }} cells</small>
     } @else {
       <p>No measurements available for this ranking. Run the workbook first.</p>
     }

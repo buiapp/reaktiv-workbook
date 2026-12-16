@@ -32,7 +32,6 @@ import type { AgentActivityEntry } from './agent-activity';
             </li>
           } @empty { <li>No agent requests in this session yet.</li> }
         </ol>
-        <small>Latest 50 requests. Badges describe current cell content and are not saved to the workbook.</small>
       </section>
     }
   `,

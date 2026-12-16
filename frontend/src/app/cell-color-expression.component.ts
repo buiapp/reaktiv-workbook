@@ -8,8 +8,8 @@ import { PythonEditorComponent, type PythonCompletion } from './python-editor.co
   template: `
     <label>Reactive color · Python expression</label>
     <app-python-editor [value]="draft()" (valueChange)="draft.set($event)" [readOnly]="!enabled()"
-      [completions]="completions()" ariaLabel="Reactive cell color expression" [resizable]="false" />
-    <small>Return #RRGGBB, None or ''. Example: '#ffcccc' if temperature > 80 else '#ccffcc'. A cell label or signal call also works.</small>
+      [completions]="completions()" ariaLabel="Reactive cell color expression" [resizable]="false"
+      placeholder="'#ffcccc' if temperature > 80 else None" />
     <button type="button" [disabled]="!enabled() || draft().trim() === expression()" (click)="applied.emit(draft().trim())">Apply color expression</button>
     @if (error()) { <p role="alert">{{ error() }} · Using the fixed color.</p> }
   `,

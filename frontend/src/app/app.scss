@@ -620,15 +620,6 @@ button:disabled {
   flex: 1 0 14px;
 }
 
-.cell-prefix-hint {
-  color: var(--muted);
-  font:
-    9px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-}
-
 .cell-toolbar-colors {
   display: flex;
   align-items: center;
@@ -2258,10 +2249,6 @@ button.log-cell:hover {
 .tile-widget-setting select,
 .tile-widget-setting input {
   flex: 1;
-}
-.tile-widget-hint {
-  margin-top: -4px;
-  color: var(--muted);
 }
 .tile-span-row {
   display: flex;

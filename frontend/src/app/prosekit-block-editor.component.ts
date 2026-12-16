@@ -399,9 +399,6 @@ export const PROSEKIT_BLOCK_COMMANDS: readonly ProseKitBlockCommand[] = [
           <div>
             <span class="dialog-eyebrow">Insert block</span>
             <h3 id="table-dialog-title">Create table</h3>
-            <p>
-              Choose an initial size. Rows and columns can still be changed from the table menu.
-            </p>
           </div>
           <label>
             Rows

@@ -549,9 +549,6 @@
                 : definitionAt(selectedId())?.name || selectedId()
             }}
           </strong>
-          @if (definitionAt(selectedId()) === undefined) {
-            <span class="cell-prefix-hint">= formula · ! effect · ~ async</span>
-          }
           <button
             type="button"
             class="icon-only"
@@ -1204,7 +1201,7 @@
         }
         }
         @if (graphIsPinned(pane.index)) {
-          <div class="graph-pin-notice" role="status"><app-ui-icon name="pin" />Layout and connections pinned · values stay live. Unpin to follow changes.</div>
+          <div class="graph-pin-notice" role="status"><app-ui-icon name="pin" />Layout pinned</div>
         }
         </div>
         @if (graphScrollableLevels()) {
@@ -1595,9 +1592,6 @@
                 (change)="setSaveInputValue(current.id, $any($event.target).checked)" />
               Save runtime value in Python file
             </label>
-            @if (current.saveValue === false) {
-              <p class="empty-note">Action and effect writes stay in memory. Saving keeps the initialization code below; reopening runs it again. For existing large literals, replace that code with a small default such as []. Output snapshots are configured separately in Settings.</p>
-            }
           }
         }
       }
@@ -1634,9 +1628,6 @@
         spellcheck="false"
         (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); workbookEditing() && applyCell()"
       />
-      <p class="empty-note environment-note">
-        Use this stable label in formulas and notes instead of {{ selectedId() }}.
-      </p>
       @if ((editorKind === 'formula' || editorKind === 'linked')) {
         <label class="field-label" for="inspector-annotation">Type hint</label>
         <input
@@ -1649,10 +1640,6 @@
           spellcheck="false"
           (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); workbookEditing() && applyCell()"
         />
-        <p class="empty-note environment-note">
-          What this cell's value is. Type checking compares it with the formula and with the
-          cells that read {{ editorName || selectedId() }}.
-        </p>
       }
 
       @if (editorKind === 'resource') {
@@ -1662,12 +1649,9 @@
           <option [ngValue]="true">Explicit · synchronous Python</option>
         </select>
         @if (editorResourceExplicit) {
-          <app-python-editor [value]="editorParams" (valueChange)="editorParams = $event"
+          <app-python-editor [value]="editorParams" (valueChange)="editorParams = $event" placeholder="# Return the parameter value, or None to stay idle"
             [completions]="pythonCompletions()" [referencesEnabled]="true" (referenceNavigate)="openReferencedCell($event)" [diagnostics]="parameterEditorDiagnostics()" [readOnly]="(!kernelRunning() || !workbookEditing())" ariaLabel="Resource parameters"
             (commit)="workbookEditing() && applyCell()" />
-          <p class="empty-note environment-note">Return a parameter value, or None to stay idle. The async code reads the captured value as params. Put cell references here.</p>
-        } @else {
-          <p class="empty-note environment-note">Referenced cells are captured before loading. For conditional requests or an idle state, choose explicit parameters.</p>
         }
       }
 
@@ -1677,7 +1661,6 @@
           [placeholder]="'# Example: Source is the maximum page number\n1 if previous is None else min(source, previous.value)'"
           [completions]="pythonCompletions()" [referencesEnabled]="true" (referenceNavigate)="openReferencedCell($event)"
           [diagnostics]="computationEditorDiagnostics()" [readOnly]="(!kernelRunning() || !workbookEditing())" ariaLabel="Linked computation" (commit)="workbookEditing() && applyCell()" />
-        <p class="empty-note environment-note">Leave empty to use the source as the value. Otherwise, return the new value using source and previous.value / previous.source. previous is None on the first computation; its value includes manual overrides. Only source reads trigger recomputation.</p>
       }
 
 
@@ -1762,8 +1745,6 @@
                     [value]="current.view?.widget?.debounce ?? ''"
                     (change)="setWidgetDebounce(current.id, $any($event.target).value)" />
                 </label>
-                <small class="tile-widget-hint">Wait after the last change before the cell updates while editing.
-                  0 applies every change instantly; empty uses the default.</small>
               }
               @if (current.view?.widget?.type === 'button') {
                 <label class="tile-widget-setting">Button behavior
@@ -1802,7 +1783,6 @@
                     </label>
                   }
                 }
-                <p class="empty-note environment-note">Settings can read cells. Loading disables interaction. Hidden or disabled controls keep their values.</p>
               </details>
             }
             @if (current.view?.widget?.type === 'range' || current.view?.widget?.type === 'number') {
@@ -1850,10 +1830,9 @@
         </select>
         @if (equalityMode() === 'custom') {
           <app-python-editor [value]="editorEqual" (valueChange)="editorEqual = $event"
+            placeholder="lambda previous, current: previous == current  # True keeps the previous value"
             [readOnly]="(!kernelRunning() || !workbookEditing())" ariaLabel="Equality function" />
         }
-        <p class="empty-note environment-note">Return True to keep the previous value and skip dependent updates.
-          @if (equalityMode() === 'custom') { Use a lambda or a shared-code function taking previous and current values. Comparisons do not track dependencies. }</p>
       }
       <app-cell-color-expression [cellId]="selectedId()" [expression]="definitionAt(selectedId())?.view?.color?.expr ?? ''"
         [error]="definitionAt(selectedId())?.view?.color ? (resultAt(selectedId())?.colorError ?? '') : ''" [enabled]="kernelRunning() && !!definitionAt(selectedId())"
@@ -1869,10 +1848,6 @@
         <div class="source-heading">
           <label class="field-label" for="inspector-source">
             {{ editorKind === 'markdown' ? 'Markdown source' : 'Python source' }}
-            @if ((editorKind === 'formula' || editorKind === 'linked')) {
-              <span class="field-hint">Expression, or statements whose final line is the output</span>
-            }
-            <span class="field-hint">Shift+Enter or Ctrl/Cmd+Enter to apply · Tab indents</span>
           </label>
           <button
             class="text-button editor-expand-toggle"
@@ -2367,8 +2342,7 @@
           } @empty {
             <p class="empty-note">
               @if (logCounts().all === 0) {
-                Nothing logged yet. <code>print()</code> output, warnings, and errors of cells
-                appear here with the line that failed, next to app and Python events.
+                Nothing logged yet.
               } @else {
                 No entries match.
               }
@@ -2638,13 +2612,6 @@
             ×
           </button>
         </header>
-        <p class="settings-help">
-          Define functions, classes, and constants once and use them in any formula or note
-          (<code>gross(price)</code>). Imports work here too. It is saved as plain Python in the
-          workbook file; changing it recomputes the whole workbook. For a value you want to
-          tweak, use an input cell instead; for a single reactive helper, a formula cell
-          ending in <code>def</code> works too.
-        </p>
         <app-python-editor
           class="shared-code-editor"
           ariaLabel="Shared code"
@@ -2658,7 +2625,6 @@
           <p class="shared-code-error" role="alert">{{ message }}</p>
         }
         <footer class="settings-actions">
-          <span class="settings-help">Shift+Enter or Ctrl/Cmd+Enter to apply</span>
           <button class="secondary-button" type="button" (click)="sharedCodeOpen.set(false)">
             Cancel
           </button>
@@ -2801,7 +2767,6 @@
         </nav>
         <div id="settings-panel" role="tabpanel" [attr.aria-labelledby]="'settings-' + settingsLevel() + '-tab'">
         @if (settingsLevel() === 'workbook') {
-        <p class="settings-help">Configuration for {{ documentName() }}. Save the workbook to keep it in the file.</p>
         <label class="field-label" for="workbook-name">Worksheet name</label>
         <input
           id="workbook-name"
@@ -2820,11 +2785,7 @@
           />
           <span>
             <strong>Save output snapshot JSON (.snapshot.json)</strong>
-            <small
-              >Save calculated values, tables, and plots so the workbook opens with previews.
-              Turn off for faster saves and smaller files: output snapshot generation and JSON encoding
-              are skipped. The Python workbook, input values, code and note images are still saved.</small
-            >
+            <small>Values, tables and plots, so the workbook opens with previews.</small>
           </span>
         </label>
 
@@ -2858,16 +2819,12 @@
           />
         }
 
-        <p class="settings-help">Code checking is an app preference.
-          <button class="text-button inline-link" type="button" (click)="openSettings('app')">Open app settings</button>
-        </p>
         @for (finding of sharedCodeTypeFindings(); track $index) {
           <p class="settings-help type-findings-shared">Shared code: {{ finding.message }}</p>
         }
 
         <label class="field-label" for="package-requirements">Package dependencies</label>
         <p class="settings-help">
-          One PEP 508 requirement per line.
           @if (embeddedSession()) {
             @if (sessionEnvironment()?.sandboxed) {
               This workbook runs in a sandbox made from these packages: restart it to install changes.
@@ -2891,12 +2848,6 @@
         ></textarea>
 
         <label class="field-label" for="global-imports">Global modules</label>
-        <p class="settings-help">
-          One Python import statement per line. Imported names are available in every formula,
-          resource, effect, and Markdown interpolation. Install third-party modules above first.
-          For your own functions and classes, use
-          <button type="button" class="text-button inline-link" (click)="settingsOpen.set(false); openSharedCode()">Shared code</button>.
-        </p>
         <textarea
           id="global-imports"
           class="source-editor import-editor"
@@ -2908,9 +2859,7 @@
 
         <label class="field-label" for="environment-variables">Environment variables</label>
         <p class="settings-help">
-          One <code>NAME=value</code> per line, available as <code>env['NAME']</code>: configuration
-          such as URLs, paths, or regions, not code. They are saved in the workbook, so do not
-          store secrets in shared files.
+          Saved in the workbook file: do not store secrets here.
         </p>
         <textarea
           id="environment-variables"
@@ -2922,8 +2871,6 @@
         ></textarea>
 
         } @else {
-        <p class="settings-help">Preferences for workbooks on this device. Changes take effect immediately.</p>
-        <p class="settings-help">To zoom the whole app, use your browser’s zoom controls: Ctrl/Cmd +, − and 0.</p>
         <label class="field-label" for="app-theme">Theme</label>
         <select id="app-theme" class="field-control" [ngModel]="theme()" (ngModelChange)="setTheme($event)">
           @for (choice of themeChoices(); track choice.id) {
@@ -2931,7 +2878,6 @@
           }
         </select>
 
-        <p class="settings-help">Import a JSON theme or load a folder of JSON themes. Imported themes stay available on this device.</p>
         <div class="theme-actions">
           <label class="secondary-button">Import JSON…<input type="file" accept=".json,application/json" multiple [disabled]="themeBusy()" (change)="importThemeFiles($event)" /></label>
           <label class="secondary-button">Load theme folder…<input type="file" webkitdirectory multiple [disabled]="themeBusy()" (change)="importThemeFiles($event)" /></label>
@@ -2941,7 +2887,7 @@
         @if (themeMessage()) { <p class="settings-help" role="status">{{ themeMessage() }}</p> }
 
         <div class="settings-section-title"><strong>Performance diagnostics</strong></div>
-        <p class="settings-help">Record timings and memory while reproducing slow operations or rising RAM usage, then save a report to share. Memory is sampled every 5 seconds while visible; saving also requests a snapshot. Counts and sizes exclude cell values and code. Error logs may contain local paths; review before sharing.</p>
+        <p class="settings-help">Reports may contain local file paths from error logs; review before sharing.</p>
         <div class="theme-actions">
           @if (diagnostics.enabled()) {
             <button type="button" class="secondary-button" (click)="diagnostics.stop()">Stop recording</button>
@@ -2964,15 +2910,12 @@
           />
           <span>
             <strong>Render string results as Markdown</strong>
-            <small
-              >Turn this off to display strings as plain text in cells, notes and the inspector.</small
-            >
           </span>
         </label>
 
         <label class="settings-toggle">
           <input type="checkbox" [checked]="showCellMemory()" (change)="setShowCellMemory($any($event.target).checked)" />
-          <span><strong>Show memory usage of individual cells</strong><small>Estimate evaluated value sizes in cells and the inspector. Shared data can be counted in multiple cells; these estimates are not a breakdown of RAM.</small></span>
+          <span><strong>Show memory usage of individual cells</strong><small>Estimates, not a breakdown of RAM.</small></span>
         </label>
 
         <div class="settings-section-title">
@@ -2993,7 +2936,6 @@
           />
           <span>
             <strong>Auto-save recovery draft</strong>
-            <small>Keep recovery drafts for workbooks and unsaved edits on this device.</small>
           </span>
         </label>
 
@@ -3010,11 +2952,8 @@
           <option value="strict">Strict · every value needs a known type</option>
         </select>
         <p class="settings-help">
-          Checks the cells and their type hints with pyright, using the packages of the kernel
-          (local and HTTP kernels; not the Python in the browser). Findings show in the cell
-          editor and never stop a cell from running.
           @if (typeCheckReason(); as reason) {
-            <br />{{ reason }}
+            {{ reason }}
           }
         </p>
 
@@ -3044,7 +2983,6 @@
         </footer>
         } @else {
         <footer class="settings-actions">
-          <span class="settings-help">Preferences are saved automatically.</span>
           <button class="primary-button" type="button" (click)="settingsOpen.set(false)">Done</button>
         </footer>
         }
