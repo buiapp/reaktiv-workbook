@@ -1936,6 +1936,36 @@ async def test_resource_errors_are_logged_with_their_line_and_pending_reads_are_
     workbook.close()
 
 
+def test_missing_imports_are_tagged_with_the_failed_module_and_declared_package():
+    workbook = ReactiveWorkbook()
+    try:
+        snapshot = workbook.load_document(SheetDocument(
+            cells=(
+                CellDefinition("A1", "formula", "import definitely_not_installed_xyz"),
+                CellDefinition("A2", "formula", "from sklearn import linear_model"),
+                CellDefinition("A3", "formula", "import numpy.definitely_not_a_submodule"),
+                CellDefinition("A4", "formula", "A1() + 1"),
+            ),
+            packages=("scikit-learn>=1.5", "numpy [extra]"),
+        ))
+        # A plain failure names the module; nothing declared provides it.
+        assert result(snapshot, "A1")["errorDetail"]["missingPackage"] == {
+            "module": "definitely_not_installed_xyz", "suggested": "definitely_not_installed_xyz"}
+        # The alias maps the import name to the declared requirement (version extras stripped).
+        assert result(snapshot, "A2")["errorDetail"]["missingPackage"] == {
+            "module": "sklearn", "suggested": "scikit-learn"}
+        # A dotted failure of an installed package still names the failed import; the
+        # top-level project of the requirement matches it.
+        assert result(snapshot, "A3")["errorDetail"]["missingPackage"] == {
+            "module": "numpy.definitely_not_a_submodule", "suggested": "numpy"}
+        # A cell that only reads the failed one still points at its origin.
+        assert result(snapshot, "A4")["errorDetail"] == {"origin": "A1"}
+        # The tag travels inside errorDetail only; the cell's error text is unchanged.
+        assert result(snapshot, "A1")["error"] == "ModuleNotFoundError: No module named 'definitely_not_installed_xyz'"
+    finally:
+        workbook.close()
+
+
 def test_cli_check_prints_where_a_cell_failed_and_what_caused_follow_up_errors(capsys, tmp_path):
     path = tmp_path / "broken.sheet.py"
     SheetDocument(

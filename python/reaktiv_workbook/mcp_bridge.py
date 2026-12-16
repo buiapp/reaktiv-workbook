@@ -121,14 +121,16 @@ class LiveWorkbookBridge:
                     messages.append(command.message)
             return {"commands": messages}
 
-    def enqueue(self, workbook: str, operation: str, payload: dict[str, Any]) -> tuple[str, PendingCommand]:
+    def enqueue(self, workbook: str, operation: str, payload: dict[str, Any],
+                timeout_seconds: float | None = None) -> tuple[str, PendingCommand]:
         with self.lock:
             self.expire()
             if self.closed or workbook not in self.windows:
                 raise ValueError("Workbook is not shared or has disconnected")
+            timeout = self.timeout_seconds if timeout_seconds is None else timeout_seconds
             command_id = uuid4().hex
             command = PendingCommand(workbook, {"id": command_id, "operation": operation,
-                "payload": payload, "expiresAt": time.time() * 1000 + self.timeout_seconds * 1000})
+                "payload": payload, "expiresAt": time.time() * 1000 + timeout * 1000})
             self.pending[command_id] = command
             return command_id, command
 
@@ -144,19 +146,23 @@ class LiveWorkbookBridge:
             self.pending.pop(command_id, None)
             command.ready.set()
 
-    def request(self, workbook: str, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
-        command_id, command = self.enqueue(workbook, operation, payload)
+    def request(self, workbook: str, operation: str, payload: dict[str, Any],
+                timeout_seconds: float | None = None) -> dict[str, Any]:
+        command_id, command = self.enqueue(workbook, operation, payload, timeout_seconds)
+        timeout = self.timeout_seconds if timeout_seconds is None else timeout_seconds
         try:
-            if not command.ready.wait(self.timeout_seconds):
+            if not command.ready.wait(timeout):
                 raise TimeoutError("App did not finish the command. Its outcome may be unknown; read before retrying")
             return self.result(command)
         finally:
             self.discard(command_id, command)
 
-    async def request_async(self, workbook: str, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
-        command_id, command = self.enqueue(workbook, operation, payload)
+    async def request_async(self, workbook: str, operation: str, payload: dict[str, Any],
+                            timeout_seconds: float | None = None) -> dict[str, Any]:
+        command_id, command = self.enqueue(workbook, operation, payload, timeout_seconds)
+        timeout = self.timeout_seconds if timeout_seconds is None else timeout_seconds
         try:
-            if not await asyncio.to_thread(command.ready.wait, self.timeout_seconds):
+            if not await asyncio.to_thread(command.ready.wait, timeout):
                 raise TimeoutError("App did not finish the command. Its outcome may be unknown; read before retrying")
             return self.result(command)
         finally:

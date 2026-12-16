@@ -154,7 +154,7 @@ async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_ho
                     assert {t.name for t in (await client.list_tools()).tools} == {
                         'list_workbooks', 'get_user_context', 'read_workbook', 'edit_cells', 'save_workbook',
                         'get_workbook_overview', 'inspect_cells', 'get_dependencies', 'get_logs',
-                        'get_diagnostics', 'get_kernel_status', 'control_kernel',
+                        'get_diagnostics', 'get_kernel_status', 'control_kernel', 'activate_packages',
                         'get_authoring_guide', 'list_actions', 'upsert_action', 'run_action',
                         'cancel_action', 'get_rendering_capabilities', 'get_workbook_environment', 'update_workbook_environment',
                         'manage_worksheet', 'add_image', 'inspect_cell_layout', 'inspect_visual', 'set_cell_view', 'set_cell_colors', 'resize_worksheet', 'set_worksheet_layout', 'move_cells', 'set_cell_label',
@@ -162,12 +162,16 @@ async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_ho
                     advertised = {tool.name: tool.annotations for tool in (await client.list_tools()).tools}
                     assert advertised['get_logs'].readOnlyHint is True
                     assert advertised['control_kernel'].destructiveHint is True
+                    assert advertised['activate_packages'].destructiveHint is True
                     resources = await client.list_resources()
                     guide_resource = next(item for item in resources.resources if item.name == 'workbook-authoring/SKILL.md')
                     resource = await client.read_resource(guide_resource.uri)
                     guide = resource.contents[0].text
                     assert 'name: reaktiv-workbook-workbook-authoring' in guide
                     assert 'resize_worksheet' in guide
+                    # The guide teaches the activation loop and the Plotly/Matplotlib recipes.
+                    assert 'activate_packages' in guide
+                    assert 'px.line' in guide and "matplotlib.use('Agg')" in guide
                     assert any(prompt.name == 'workbook_authoring' for prompt in (await client.list_prompts()).prompts)
                     prompt = await client.get_prompt('workbook_authoring')
                     assert guide in prompt.messages[0].content.text
@@ -186,6 +190,7 @@ async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_ho
                         ('get_diagnostics', {}, 'diagnostics', {}),
                         ('get_kernel_status', {}, 'kernel-status', {}),
                         ('control_kernel', {'action': 'interrupt'}, 'kernel-control', {'action': 'interrupt', 'force': False}),
+                        ('activate_packages', {'revision': 'r1'}, 'activate-packages', {'revision': 'r1'}),
                         ('list_actions', {}, 'actions', {}),
                         ('upsert_action', {'revision': 'r1', 'definition': {'name': 'add', 'source': 'def add(self):\n    return 3'}},
                             'action-edit', {'revision': 'r1'}),
@@ -493,6 +498,39 @@ async def test_management_and_visual_tools_forward_bounded_requests(monkeypatch)
         await server.call_tool('add_image', {'workbook':'one','revision':'r1','mime_type':'image/png','data_base64':'!bad!'})
     capabilities = await server.call_tool('get_rendering_capabilities', {})
     assert 'LaTeX' in str(capabilities) or 'latex' in str(capabilities)
+    # The plot recipes are copy-pasteable and steer agents away from hand-authored SVG.
+    recipes = str(capabilities).lower()
+    assert 'plotly.express' in recipes and 'px.line' in recipes and 'return fig' in recipes
+    assert 'matplotlib.use' in recipes and '"agg"' in recipes and 'plt.show' in recipes
+    assert 'svg strings' in recipes and 'auto-resampled' in recipes
+
+
+@pytest.mark.asyncio
+async def test_activate_packages_dispatches_the_session_restart_and_refuses_without_capability(monkeypatch):
+    from reaktiv_workbook.mcp_server import create_live_server
+    bridge = LiveWorkbookBridge()
+    calls = []
+
+    async def request(workbook, operation, payload, timeout_seconds=None):
+        calls.append((workbook, operation, payload, timeout_seconds))
+        if payload.get('revision') == 'r3':
+            # What the app replies when its host has no restart-with-packages path.
+            raise RuntimeError('Package activation is unavailable on this host')
+        return {'revision': 'r2', 'activated': ['plotly'], 'verified': True}
+
+    monkeypatch.setattr(bridge, 'request_async', request)
+    server = create_live_server(bridge, allowed_hosts=['127.0.0.1'])
+    result = await server.call_tool('activate_packages', {'workbook': 'one', 'revision': 'r1'})
+    # Routed as one structural app command with the restart's own longer timeout.
+    assert calls[-1] == ('one', 'activate-packages', {'revision': 'r1'}, 690)
+    assert 'verified' in str(result)
+    # A host without a restart-with-packages path gets the app's honest refusal.
+    with pytest.raises(Exception, match='unavailable'):
+        await server.call_tool('activate_packages', {'workbook': 'one', 'revision': 'r3'})
+    # The revision is required: the tool takes no package list.
+    with pytest.raises(Exception):
+        await server.call_tool('activate_packages', {'workbook': 'one'})
+    bridge.close()
 
 
 def test_mcp_view_patch_accepts_opt_in_action_cancellation():

@@ -183,6 +183,8 @@ export interface ErrorDetail {
   /** The failing line of the cell's code. */
   source?: string;
   sheet?: string;
+  /** A failed import: the module Python could not find and the package that provides it. */
+  missingPackage?: {module: string; suggested: string};
 }
 
 export type CellUpdateStatus = 'changed' | 'equal' | 'cached' | 'failed' | 'unaffected' | 'ran' | 'waiting' | 'not-run';

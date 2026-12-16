@@ -39,6 +39,7 @@ import { AgentAccessComponent } from './agents/agent-access.component';
 import { AgentConnection, storedAgentPairing } from './agents/agent-connection';
 import type { AgentWorksheetChange, AgentEnvironmentChange, AgentGridLines } from './agents/live-agent-workbook';
 import { LiveAgentWorkbook } from './agents/live-agent-workbook';
+import { activateWorkbookPackages } from './agents/package-activation';
 import type { AgentViewContext, AgentCellContext } from './agents/agent-context';
 import { themes, importThemes, type AppTheme } from './themes';
 import { PerformanceDiagnostics } from './performance-diagnostics';
@@ -830,6 +831,7 @@ export class App implements OnInit, OnDestroy {
       performance: this.diagnostics.snapshot() }),
     kernelStatus: () => this.agentKernelStatus(),
     controlKernel: (action, force, check) => this.controlAgentKernel(action, force, check),
+    activatePackages: (check) => this.activateAgentPackages(check),
     actionStatus: () => ({ invocations: this.actionWorkspace.invocations(), running: this.runningAction(), applying: this.actionApplying(), error: this.actionError() }),
     actionDrafts: () => this.actionWorkspacePanel?.hasUnappliedDrafts ?? false,
     editAction: (definition, check) => this.editAgentAction(definition, check),
@@ -861,7 +863,7 @@ export class App implements OnInit, OnDestroy {
     manageWorksheet: (change, check) => this.manageAgentWorksheet(change, check),
     updateEnvironment: (change, check) => this.updateAgentEnvironment(change, check),
     environmentStatus: () => ({packagesActive: this.documentChanges.same(this.packages(), this.runtime.configuredPackages),
-      packageActivation: 'Packages are activated by an explicit kernel start/restart. Remote/embedded dependencies are installed by their host.'}),
+      packageActivation: 'Packages are saved requirements; activate them with activate_packages, which restarts Python in a sandbox built from them. control_kernel restart never installs packages; remote/embedded hosts install their own dependencies.'}),
     addImage: async (mime, data, check) => {
       check();
       if (this.embeddedSession()) throw new Error('Embedded sessions do not synchronize image assets yet. Use a computed image/SVG output, or open the workbook normally to add durable assets.');
@@ -914,6 +916,14 @@ export class App implements OnInit, OnDestroy {
         forceInterrupt: this.runtime.kernel() !== 'remote' && !this.embeddedSession() } };
   }
 
+  /** Agents act on the applied environment only; the settings dialog's edits stay the user's. */
+  private refuseEnvironmentDrafts(): void {
+    if (!this.documentChanges.same(parseRequirements(this.packageSource), this.packages()) ||
+        !this.documentChanges.same(parseGlobalImports(this.importSource), this.imports()) ||
+        !this.documentChanges.same(parseEnvironmentVariables(this.variableSource), this.variables()))
+      throw new Error('Environment drafts are open. Apply or discard them in the app first.');
+  }
+
   private async controlAgentKernel(action: 'start' | 'restart' | 'interrupt', force: boolean, check: () => void): Promise<void> {
     check();
     if (action === 'interrupt') {
@@ -933,15 +943,46 @@ export class App implements OnInit, OnDestroy {
       check();
       if (this.runtime.status() === 'running' || this.runtime.status() === 'loading') throw new Error('The kernel became busy.');
       if (action === 'start' && this.kernelRunning()) return;
-      if (!this.documentChanges.same(parseRequirements(this.packageSource), this.packages()) ||
-          !this.documentChanges.same(parseGlobalImports(this.importSource), this.imports()) ||
-          !this.documentChanges.same(parseEnvironmentVariables(this.variableSource), this.variables()))
-        throw new Error('Environment drafts are open. Apply or discard them in the app first.');
+      this.refuseEnvironmentDrafts();
       this.logSystem('info', `Agent requested kernel ${action}`);
       if (action === 'start') await this.startWorkbook(check);
       else await this.restartKernel(check);
       if (this.runtime.status() === 'error' || !this.kernelRunning())
         throw new Error(this.runtime.error() ?? this.evaluationError ?? 'Kernel did not start.');
+    } finally { this.agentKernelControlBusy = false; }
+  }
+
+  /** Restart the host's Python in a sandbox built from the workbook's saved package
+   * requirements (agents never install into the live interpreter). Structural like a
+   * kernel restart: it waits for the workbook command queue so it never interleaves
+   * with a running action or other structural work. */
+  private async activateAgentPackages(check: () => void): Promise<Record<string, unknown>> {
+    check();
+    if (this.agentKernelControlBusy) throw new Error('Another kernel control is already running.');
+    if (this.runtime.status() === 'running' || this.runtime.status() === 'loading')
+      throw new Error('The kernel is busy. Use interrupt before activating packages.');
+    if (this.agentActionActive > 0 || this.runningAction() || this.actionApplying())
+      throw new Error('An action is running or applying. Wait for it before activating packages.');
+    this.agentKernelControlBusy = true;
+    try {
+      await this.workbookCommands.run(async () => undefined);
+      check();
+      if (this.runtime.status() === 'running' || this.runtime.status() === 'loading') throw new Error('The kernel became busy.');
+      if (this.agentActionActive > 0 || this.runningAction() || this.actionApplying())
+        throw new Error('An action started while waiting for the command queue. Wait for it before activating packages.');
+      // The user's unapplied settings edits are theirs: never activate them on an agent's behalf.
+      this.refuseEnvironmentDrafts();
+      this.logSystem('info', 'Agent requested package activation');
+      const report = await activateWorkbookPackages({
+        embedded: () => this.embeddedSession(),
+        kernel: () => this.runtime.kernel(),
+        sessionEnvironment: () => this.sessionEnvironment(),
+        declaredPackages: () => [...this.packages()],
+        restartSessionWithPackages: async () => (await this.restartSessionWithWorkbookPackages()).environment ?? null,
+        restartKernelWithPackages: async () => { await this.restartKernel(check); },
+        packagesActive: () => this.documentChanges.same(this.packages(), this.runtime.configuredPackages),
+      });
+      return { ...report };
     } finally { this.agentKernelControlBusy = false; }
   }
 
@@ -7122,16 +7163,23 @@ export class App implements OnInit, OnDestroy {
    * settings fields included); the editor's workbook, unsaved edits too, carries over. */
   protected async restartWithPackages(): Promise<void> {
     if (!this.requireKernel() || !this.sessionEnvironment()?.restart) return;
-    this.commitNoteDraftIfNeeded();
-    this.takeEnvironmentFields();
-    this.settingsOpen.set(false);
     try {
-      const state = await this.runtime.restartSession(this.currentDraftDocument());
-      this.acceptSessionState(state, false);
-      this.logSystem('info', 'Python restarted with the workbook packages');
+      await this.restartSessionWithWorkbookPackages();
     } catch (error) {
       this.evaluationError = `Could not restart Python: ${pythonErrorMessage(error)}`;
     }
+  }
+
+  /** The restart both the settings button and agent activation use; the editor's
+   * workbook (applied settings fields and unsaved edits) carries over. */
+  private async restartSessionWithWorkbookPackages(): Promise<EmbeddedSessionState> {
+    this.commitNoteDraftIfNeeded();
+    this.takeEnvironmentFields();
+    this.settingsOpen.set(false);
+    const state = await this.runtime.restartSession(this.currentDraftDocument());
+    this.acceptSessionState(state, false);
+    this.logSystem('info', 'Python restarted with the workbook packages');
+    return state;
   }
 
   private acceptSessionState(state: EmbeddedSessionState, stashDraft = true): void {

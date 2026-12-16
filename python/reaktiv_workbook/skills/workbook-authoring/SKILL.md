@@ -260,9 +260,14 @@ only provided shared_code/imports/packages fields; preserve everything else.
 Shared code/imports execute on the existing kernel and can rerun effects. Keep pure
 helpers in function cells when possible; shared code suits imports and state that
 must survive recomputation. Package requirements are saved configuration: changing
-them does NOT install packages or restart Python. Explicitly use control_kernel
-restart when activation is intended (runtime values may be lost and effects rerun).
-Remote/embedded hosts install their own dependencies. Nothing auto-saves.
+them does NOT install packages or restart Python. Activate the saved requirements
+with one call, activate_packages: it restarts the session's Python in a sandbox
+built from them (loses runtime values, reruns effects; never installs into the
+live interpreter) and reports per-package status where it can verify. control_kernel
+restart never installs packages. A cell error carries errorDetail.missingPackage
+with the failed import and the package to declare. See Charts below for plots.
+Remote/embedded hosts install their own dependencies; sessions without a restart
+handoff refuse activation. Nothing auto-saves.
 
 ## Rendering, images, Schemdraw and LaTeX
 
@@ -277,6 +282,15 @@ return the Drawing object. Its _repr_svg_ output is supported. Alternatively use
 html(drawing.get_imagedata('svg').decode('utf-8')); HTML is sanitized. Returning
 raw SVG bytes/text alone does not choose an image renderer. Avoid show()/GUI windows.
 See https://schemdraw.readthedocs.io/en/stable/usage/start.html.
+
+Charts: declare plotly (or matplotlib) in packages with update_workbook_environment,
+then activate them with activate_packages. Plotly: in a formula cell use
+import plotly.express as px, build fig = px.line(x=xs, y=ys) and return fig; the
+returned figure stays interactive. Matplotlib: call matplotlib.use('Agg') before
+pyplot, build the figure and return fig; never call plt.show() or open a GUI
+window. Prefer returning figure objects over hand-authored SVG strings: Plotly
+stays interactive, Matplotlib renders to PNG, long scatter traces are
+auto-resampled.
 
 Notes and grid Markdown support KaTeX LaTeX: inline `$V = IR$` and display
 `$$\int_0^1 x^2\,dx$$`. Use ordinary Markdown source, not HTML escaping. In JSON,

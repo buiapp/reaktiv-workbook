@@ -24,6 +24,9 @@ RENDERING_CAPABILITIES: dict[str, Any] = {
     'outputs': ['plain values', 'tables (pandas/list data)', 'PNG/JPEG/WebP/SVG images',
                 'Matplotlib figures', 'interactive Plotly', 'sanitized HTML', 'sandboxed anywidget'],
     'richProtocol': 'Return an object providing _repr_svg_, _repr_png_, _repr_jpeg_, _repr_html_ or _repr_mimebundle_; or a supported figure. Returning raw SVG text or bytes alone does not select an image renderer.',
+    'plotly': 'Declare plotly in packages and activate them with activate_packages. In a formula cell: import plotly.express as px; fig = px.line(x=xs, y=ys); return fig. The returned figure stays interactive in the app; never embed plots as hand-authored SVG.',
+    'matplotlib': 'Declare matplotlib in packages and activate them with activate_packages. Call matplotlib.use("Agg") before pyplot, build the figure and return fig; never call plt.show() or open a GUI window.',
+    'figures': 'Prefer returning figure objects over hand-authored SVG strings: Plotly stays interactive, Matplotlib renders to PNG, long scatter traces are auto-resampled.',
     'schemdraw': 'Use schemdraw.Drawing(show=False) with the SVG backend and return the Drawing object (_repr_svg_). Alternatively return html(drawing.get_imagedata("svg").decode("utf-8")); HTML is sanitized. Never call show() or open a GUI window.',
     'notes': {'liveValue': '{{ label }}', 'richOutput': 'A bare {{ drawing_label }} displays the rich cell output; use view.display=rendered for grid output.',
               'gridText': 'Markdown cells for labels/headings use view.page=false; Notes pages use true.',
@@ -126,7 +129,8 @@ def create_live_server(bridge: LiveWorkbookBridge, *, allowed_hosts: list[str], 
         "Use observed vs source dependency modes accurately; partial/unobserved edges are not complete. "
         "Start/restart/interrupt only intentionally; restart and forced recovery can lose runtime state and rerun effects. "
         "Batch cell edits require that revision and reject cells with user drafts. "
-        "Use manage_worksheet for sheet create/rename/delete; update_workbook_environment edits shared code/imports/package requirements. Package activation requires an explicit kernel restart. "
+        "Use manage_worksheet for sheet create/rename/delete; update_workbook_environment edits shared code/imports/package requirements. "
+        "Packages are saved requirements: activate them with activate_packages, one call that restarts the session's Python in a sandbox built from them; control_kernel restart never installs packages. "
         "Use get_rendering_capabilities for images, Schemdraw and LaTeX; add_image stores durable raster assets; inspect_visual returns images. "
         "Use set_cell_view to patch widgets and presentation without replacing source. "
         "After configuring rendered output, inspect_cells.layout reports measured fit or explicit pending/unmeasured state; span/readability recommendations are estimates and must pass collision checks. "
@@ -180,10 +184,12 @@ def create_live_server(bridge: LiveWorkbookBridge, *, allowed_hosts: list[str], 
         """Replace the supplied environment fields only; read existing settings first.
         shared_code/imports are applied to the current kernel and recalculate cells;
         they may execute Python and effects. Empty strings/lists clear that field.
-        Packages update saved requirements ONLY: explicitly call control_kernel restart
-        to install/activate them. Remote/embedded hosts manage their own installations.
-        Rejects user drafts, stale revisions and an open settings editor. One undo step;
-        does not save. Read after errors before retrying a potentially executed update.
+        Packages update saved requirements ONLY: they install nothing. Activate the
+        saved requirements with activate_packages (a sandboxed session restart), not
+        with control_kernel restart, which never installs packages. Remote/embedded
+        hosts manage their own installations. Rejects user drafts, stale revisions
+        and an open settings editor. One undo step; does not save. Read after errors
+        before retrying a potentially executed update.
         """
         payload: dict[str, Any] = {'revision': revision}
         if shared_code is not None:
@@ -360,8 +366,10 @@ def create_live_server(bridge: LiveWorkbookBridge, *, allowed_hosts: list[str], 
     async def control_kernel(workbook: str, action: Literal['start', 'restart', 'interrupt'],
                              revision: str | None = None, force: bool = False) -> dict[str, Any]:
         """Explicit kernel control using existing app actions. start/restart require the
-        revision from status/overview, no user drafts and an idle kernel. Restart loses
-        Python memory and reruns cells/effects; use only when needed/requested.
+        revision from status/overview, no user drafts and an idle kernel. Restart rebuilds
+        the workbook on the current Python and never installs packages: it loses Python
+        memory and reruns cells/effects, so use activate_packages instead when declared
+        packages are missing. Use restart only when needed/requested.
         interrupt stays responsive while Python runs; force=True is explicit recovery
         for local/Pyodide kernels and also requires a revision/no drafts. Pyodide
         interruption itself requires restart. A stopped cell remains held as in the UI.
@@ -372,6 +380,22 @@ def create_live_server(bridge: LiveWorkbookBridge, *, allowed_hosts: list[str], 
         if revision is not None:
             payload['revision'] = revision
         return await bridge.request_async(workbook, 'kernel-control', payload)
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False))
+    async def activate_packages(workbook: str, revision: str) -> dict[str, Any]:
+        """Activate the workbook's SAVED package requirements (set beforehand with
+        update_workbook_environment) by restarting its Python in a sandbox built from
+        them. This one call is the activation path: it never installs into the live
+        interpreter and takes no package list. Destructive: destroys Python memory
+        and reruns cells/effects. Requires the current revision, no user drafts and
+        an idle kernel; waits for the restarted session (uv may download packages
+        for minutes). Returns per-package status where the host can verify it and
+        says so honestly when verification is impossible. Hosts that cannot restart
+        with packages refuse — a script-owned session without a restart handoff, or
+        a remote kernel whose host installs its own dependencies.
+        """
+        return await bridge.request_async(workbook, 'activate-packages',
+                                          {'revision': revision}, timeout_seconds=690)
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False))
     async def edit_cells(workbook: str, revision: str, cells: list[dict[str, Any]],

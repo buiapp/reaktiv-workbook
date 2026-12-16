@@ -82,6 +82,29 @@ describe('LiveAgentWorkbook', () => {
     expect(m.ports.commit).not.toHaveBeenCalled();
   });
 
+  it('routes package activation as one structural command and refuses hosts without the capability', async () => {
+    const m = model();
+    const revision = m.workbook.read()['revision'];
+    await expect(m.workbook.execute(command('activate-packages', { revision }), () => {})).rejects.toThrow('unavailable');
+    m.ports.activatePackages = vi.fn(async check => { check(); return {requested: ['plotly'], activated: ['plotly'], missing: [], verified: true}; });
+    await expect(m.workbook.execute(command('activate-packages', {}), () => {})).rejects.toThrow('conflict');
+    m.draft(['A1']);
+    await expect(m.workbook.execute(command('activate-packages', { revision }), () => {})).rejects.toThrow('drafts');
+    m.draft([]);
+    const report = await m.workbook.execute(command('activate-packages', { revision }), () => {});
+    expect(m.ports.activatePackages).toHaveBeenCalledWith(expect.any(Function));
+    expect(report['verified']).toBe(true);
+    expect(report['activated']).toEqual(['plotly']);
+    expect(m.ports.commit).not.toHaveBeenCalled();
+  });
+
+  it('rechecks revision and drafts before package activation waits for the app queue', async () => {
+    const m = model(), revision = m.workbook.read()['revision'];
+    m.ports.activatePackages = vi.fn(async check => { m.change(); check(); return {requested: [], activated: [], missing: null, verified: false}; });
+    await expect(m.workbook.execute(command('activate-packages', { revision }), () => {})).rejects.toThrow('changed');
+    expect(m.ports.commit).not.toHaveBeenCalled();
+  });
+
   it('edits action definitions without invoking them and runs only explicit exposed actions', async () => {
     const m = model();
     const definition = { name: 'add', source: 'def add(self, amount=1):\n    return amount', label: 'Add', references: {}, bindings: {}, exposed: true };

@@ -4566,6 +4566,27 @@ describe('App', () => {
     expect(app.variables()).toEqual({ REGION: 'EU' });
   });
 
+  it('refuses agent package activation while the settings hold unapplied environment edits', async () => {
+    const fixture = createWithFinancialModel(); fixture.detectChanges(); await fixture.whenStable();
+    const app = fixture.componentInstance as unknown as {
+      embeddedSession: ReturnType<typeof signal<boolean>>;
+      sessionEnvironment: ReturnType<typeof signal<{sandboxed: boolean; restart: boolean; missing: string[]} | null>>;
+      activateAgentPackages(check: () => void): Promise<Record<string, unknown>>;
+      packageSource: string; packages(): string[];
+    };
+    const runtime = TestBed.inject(RuntimeService) as unknown as { restartSession: (...args: unknown[]) => unknown };
+    const restartSession = vi.fn(async () => { throw new Error('must not restart'); });
+    runtime.restartSession = restartSession;
+    app.embeddedSession.set(true);
+    app.sessionEnvironment.set({sandboxed: false, restart: true, missing: []});
+    // Typed in the settings dialog, never applied: the user's draft, not the agent's to activate.
+    app.packageSource = 'plotly';
+    await expect(app.activateAgentPackages(() => undefined)).rejects.toThrow('Environment drafts are open');
+    expect(restartSession).not.toHaveBeenCalled();
+    expect(app.packages()).toEqual([]);
+    expect(app.packageSource).toBe('plotly');
+  });
+
   it('inserts a row: cells below move down with their row heights, in one undo step', async () => {
     const fixture = createWithFinancialModel(); fixture.detectChanges(); await fixture.whenStable();
     const app = fixture.componentInstance as unknown as {

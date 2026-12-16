@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import traceback
+from collections.abc import Sequence
 from typing import Any
 
 from .cell_compiler import CELL_FUNCTIONS, cell_filename
@@ -51,6 +52,44 @@ def cell_location(match: re.Match[str]) -> str:
 
 def error_origin(error: BaseException) -> str | None:
     return getattr(error, ERROR_ORIGIN, None)
+
+
+# Import names whose installable project is spelled differently (import → package).
+IMPORT_PACKAGE_ALIASES = {
+    "sklearn": "scikit-learn",
+    "PIL": "pillow",
+    "yaml": "pyyaml",
+    "plotly": "plotly",
+    "matplotlib": "matplotlib",
+}
+
+
+def normalized_project(name: str) -> str:
+    """PEP 503-style project name: lowercase with `-` for runs of `-`, `_` or `.`."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def missing_package(error: BaseException, packages: Sequence[str]) -> dict[str, str] | None:
+    """A bounded tag for a cell that failed on an import: the module Python could not
+    find, and the workbook's declared requirement that plausibly provides it (through
+    the alias map and a normalized-name comparison) or the module itself when nothing
+    declared does."""
+    if not isinstance(error, ModuleNotFoundError) or not isinstance(error.name, str) or not error.name:
+        return None
+    module = error.name
+    candidates = {module, module.split(".", 1)[0]}
+    for name in list(candidates):
+        alias = IMPORT_PACKAGE_ALIASES.get(name)
+        if alias is not None:
+            candidates.add(alias)
+    normalized = {normalized_project(name) for name in candidates}
+    suggested = module
+    for requirement in packages:
+        project = re.split(r"[\[<>=!~; ]", requirement.strip(), maxsplit=1)[0]
+        if normalized_project(project) in normalized:
+            suggested = project
+            break
+    return {"module": module, "suggested": suggested}
 
 
 def _frame_label(filename: str) -> str:

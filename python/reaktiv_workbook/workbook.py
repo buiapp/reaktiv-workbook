@@ -62,6 +62,7 @@ from .execution_errors import (
     error_detail,
     error_message,
     error_origin,
+    missing_package,
 )
 from .execution_errors import (
     CellInterrupted as CellInterrupted,
@@ -1832,6 +1833,9 @@ class ReactiveWorkbook:
         if origin is not None and origin != cell_id:
             return {"errorDetail": {"origin": origin}}
         detail = getattr(error, ERROR_DETAIL, None) or error_detail(error, cell_id)
+        missing = missing_package(error, self._packages)
+        if missing is not None and "missingPackage" not in detail:
+            detail = {**detail, "missingPackage": missing}  # never mutate the detail cached on the error
         return {"errorDetail": detail}
 
     def _append_log(self, cell_id: str, level: str, message: str, **extra: Any) -> None:

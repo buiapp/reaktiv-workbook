@@ -12,7 +12,7 @@ import type { AgentCellLayout } from './agent-layout';
 
 export interface AgentCommand {
   id: string;
-  operation: 'read' | 'context' | 'edit' | 'save' | 'overview' | 'inspect' | 'dependencies' | 'logs' | 'diagnostics' | 'kernel-status' | 'kernel-control' | 'actions' | 'action-edit' | 'action-run' | 'action-cancel' | 'colors' | 'resize' | 'worksheets' | 'environment' | 'asset' | 'visual' | 'tracks' | 'move' | 'label' | 'grid-lines';
+  operation: 'read' | 'context' | 'edit' | 'save' | 'overview' | 'inspect' | 'dependencies' | 'logs' | 'diagnostics' | 'kernel-status' | 'kernel-control' | 'activate-packages' | 'actions' | 'action-edit' | 'action-run' | 'action-cancel' | 'colors' | 'resize' | 'worksheets' | 'environment' | 'asset' | 'visual' | 'tracks' | 'move' | 'label' | 'grid-lines';
   payload: Record<string, unknown>;
   expiresAt: number;
 }
@@ -45,6 +45,9 @@ export interface LiveAgentPorts {
   diagnostics?(): Record<string, unknown>;
   kernelStatus?(): Record<string, unknown>;
   controlKernel?(action: 'start' | 'restart' | 'interrupt', force: boolean, check: () => void): Promise<void>;
+  /** Restart the host's Python in a sandbox built from the workbook's saved package
+   * requirements; reports per-package status where the host can verify it. */
+  activatePackages?(check: () => void): Promise<Record<string, unknown>>;
   actionDrafts?(): boolean;
   actionStatus?(): Record<string, unknown>;
   editAction?(definition: ActionDefinition, check: () => void): Promise<void>;
@@ -176,6 +179,24 @@ export class LiveAgentWorkbook {
       await this.ports.controlKernel(action as 'start' | 'restart' | 'interrupt', force, checkControl);
       check(); this.checkpointState();
       return { revision: this.revision, ...this.ports.kernelStatus?.() };
+    }
+    if (command.operation === 'activate-packages') {
+      // Structural like a restart: same revision/draft gates, and the app port runs it
+      // through the workbook command queue so it never interleaves with an action.
+      if (command.payload['revision'] !== this.revision)
+        throw new Error('Workbook conflict: read current status before activating packages.');
+      if (this.ports.drafts().length) throw new Error('User drafts are open. Apply or discard them before activating packages.');
+      if (!this.ports.activatePackages)
+        throw new Error('Package activation is unavailable on this host: it cannot restart Python with the workbook packages. The host must install its own dependencies.');
+      const checkActivation = () => {
+        check();
+        this.checkpointState();
+        if (command.payload['revision'] !== this.revision || this.ports.drafts().length)
+          throw new Error('Workbook changed before package activation. Read and reconcile.');
+      };
+      const activation = await this.ports.activatePackages(checkActivation);
+      check(); this.checkpointState();
+      return { revision: this.revision, ...activation };
     }
     const state = this.read();
     if (command.operation === 'read') return state;
