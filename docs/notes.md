@@ -54,6 +54,40 @@ yourself, insert horizontal separators between slides. Once the note has a
 separator, only separators start new slides. In Source, put a blank line
 above and below each `---` so Markdown treats it as a separator.
 
+### Present on two screens
+
+Choose **Presenter view** in the presentation toolbar. Allow pop-ups if
+prompted. Move the new window to your own screen and share only the original
+slide window. The presenter sees the current title, speaker notes, the next
+title and a timer. **Reset timer** starts the clock again.
+
+Navigate with the arrow keys in either window. Closing the presenter window
+keeps the slides open. Exiting the presentation closes both views. Without
+a second window, **Speaker notes** shows the cues on the audience screen.
+
+### Hold the numbers steady
+
+Wait for calculations to finish, then choose **Freeze results** in either
+window. Every slide uses the values captured at that moment. Controls on
+the slides are disabled. The workbook keeps running in the background.
+
+Choose **Resume live** to see the latest results and use the controls again.
+Freezing lasts only for this presentation. It doesn't save a snapshot or
+undo changes you made with the controls.
+
+### Download the slides
+
+During a presentation, choose **Export → PDF** or **Export → PowerPoint**.
+Both downloads include the entire deck, even if you started in the middle.
+They use the current layouts and theme, with the frozen results if active,
+or a single set of results taken when you start the export.
+
+Each page contains a static widescreen image. Speaker notes and presentation
+controls are excluded. Charts and workbook controls appear as pictures.
+Sandboxed anywidgets show a placeholder in frozen and exported slides.
+Check external images and long slides before sharing. For an interactive
+version, share the workbook itself.
+
 ### Design slides visually
 
 With the kernel running, choose **Edit** in Notes, then **Slides**. If
@@ -115,10 +149,10 @@ Optional `background: ocean` sets one slide’s palette. Use `columns: left`
 or `columns: right` for a wider column on a split slide.
 
 Other lines in the block become plain-text speaker notes. The designer
-uses a `notes:` line so subsequent lines are always treated as cues. **Speaker notes**
-reveals them **on the same screen as the slide**. They hide again when
-you change slides. The block is hidden in reading mode but visible when
-editing and may appear in exports. Keep confidential information out of it.
+uses a `notes:` line so subsequent lines are always treated as cues.
+The block is hidden in reading mode but visible when editing. It can
+appear in exports of the original note. Keep confidential information out
+of the workbook.
 
 ## Images
 

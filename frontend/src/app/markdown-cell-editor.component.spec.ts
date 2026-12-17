@@ -50,6 +50,55 @@ const plotValue: MarkdownInterpolationValue = {
 };
 
 describe('Note page editor', () => {
+  it('freezes values and expressions across slides while the live note keeps updating', async () => {
+    const source =
+      '# First\n\n{{ amount }}\n\n---\n\n## Next\n\n{{ amount * 2 }}\n\n[Amount](#sheet-input:amount?type=range&min=0&max=100)';
+    const display = (amount: number) =>
+      source.replace('{{ amount }}', String(amount)).replace('{{ amount * 2 }}', String(amount * 2));
+    const values = (amount: number) => [
+      {
+        reference: 'amount',
+        cellId: 'A1',
+        display: String(amount),
+        value: amount,
+        error: null,
+        editable: true,
+        widget: { type: 'range' as const },
+      },
+    ];
+    const { fixture, emitted, page } = await mountNote(source, values(20), {
+      evaluatedSource: display(20),
+    });
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('.present-note')!.click();
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(host.querySelector('dialog article')?.textContent).toContain('20');
+      },
+      { timeout: 5000 },
+    );
+    const dialog = host.querySelector('dialog')!;
+    const click = (label: string) => {
+      Array.from(dialog.querySelectorAll('button'))
+        .find((b) => b.textContent.includes(label))!
+        .click();
+      fixture.detectChanges();
+    };
+    click('Freeze results');
+    fixture.componentRef.setInput('values', values(35));
+    fixture.componentRef.setInput('evaluatedSource', display(35));
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(dialog.querySelector('article')?.textContent).toContain('20'));
+    expect(page.textContent).toContain('35');
+    click('→');
+    await vi.waitFor(() => expect(dialog.querySelector('input[type=range]:disabled')).toBeTruthy());
+    expect(dialog.querySelector('article')?.textContent).toContain('40');
+    click('Resume live');
+    await vi.waitFor(() => expect(dialog.querySelector('input[type=range]:enabled')).toBeTruthy());
+    expect(dialog.querySelector('article')?.textContent).toContain('70');
+    expect(emitted).toEqual([]);
+  });
   it('edits the selected slide through the note draft and keeps the slide order and theme', async () => {
     const { fixture, emitted } = await mountNote(
       '# Start\n\n```slide\ntheme: graphite\n```\n\n## End',

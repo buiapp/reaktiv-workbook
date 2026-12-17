@@ -205,7 +205,7 @@ export interface MarkdownWidgetChange {
 
       @if (presenting()) {
         @defer (on immediate) {
-          <app-presenter [startIndex]="firstSlide" [cellId]="cellId" [source]="source" [renderer]="slideRenderer"
+          <app-presenter [capture]="captureSlide" [startIndex]="firstSlide" [cellId]="cellId" [source]="source" [renderer]="slideRenderer"
             [values]="values" [interactive]="interactive" [evaluatedSource]="evaluatedSource"
             [widgetActivity]="widgetActivity" (exited)="presenting.set(false)" />
         } @loading {
@@ -782,22 +782,13 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
     resolved: ReadonlyMap<string, string>;
   } | null = null;
 
+  private readonly content = noteContent(() => this.values, () => this.resolvedExpressions());
+
   /** What the editor's live values and widgets show (see note-nodes.ts). */
   protected readonly renderer: NoteNodeRenderer = {
-    valueHtml: (expression, width, height) =>
-      interpolateHtml(
-        width !== null && height !== null
-          ? `[{{ ${expression} }}](#sheet-output?width=${width}&height=${height})`
-          : `{{ ${expression} }}`,
-        this.values,
-        this.resolvedExpressions(),
-      ),
+    ...this.content,
     widget: (label, reference, query) => {
-      const widget = parseInputWidget(
-        label.replace(/\{\{\s*([\s\S]*?)\s*\}\}/g, (match, expression: string) => expression.trim() === reference ? '' : this.renderer.interpolate(match)),
-        this.resolveWidgetQuery(query),
-        this.values.find((value) => value.reference === reference),
-      );
+      const widget = this.content.widget(label, reference, query);
       return widget ? refusedInputState(actionWidgetState(widget,widget.cellId,this.runningActions.length ? this.runningActions : this.runningAction,this.actionBusy,this.actionFeedback,this.cancellingActions),widget.cellId,this.inputRefusal) : null;
     },
     invokeAction: widget => {
@@ -836,16 +827,26 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
     },
     editable: () => !this.readOnly,
     interactive: () => this.interactive,
-    interpolate: (text) => {
-      const resolved = this.resolvedExpressions();
-      return text.replace(/\{\{\s*([\s\S]*?)\s*\}\}/g, (match, expression: string) => {
-        const key = expression.trim();
-        const evaluated = resolved.get(key);
-        if (evaluated !== undefined) return evaluated;
-        const value = this.values.find((candidate) => candidate.reference === key);
-        return value === undefined || value.error ? '?' : value.display;
-      });
-    },
+  };
+
+  // Capture evaluated data once. Never ask the workbook to run or re-read a cell.
+  protected readonly captureSlide = (): NoteNodeRenderer => {
+    const values = this.values;
+    const resolved = this.resolvedExpressions();
+    const content = noteContent(() => values, () => resolved);
+    return {
+      ...content,
+      // Never mount a second, kernel-connected iframe for a snapshot.
+      valueHtml: (...args) => content.valueHtml(...args).replace(
+        /<reaktiv-anywidget\b[^>]*><\/reaktiv-anywidget>/g,
+        '<span>Interactive widget available in live mode</span>',
+      ),
+      editable: () => false,
+      interactive: () => false,
+      references: () => [],
+      selectCell: () => {},
+      changeWidget: () => {},
+    };
   };
 
   // Keep the underlying editor mounted with its own selection and undo history.
@@ -880,22 +881,6 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
       this.completionsFor = this.values;
     }
     return this.completions;
-  }
-
-  private resolveWidgetQuery(query: string | undefined): string {
-    const params = new URLSearchParams((query?.slice(1) ?? '').replace(/\{\{[\s\S]*?\}\}/g, expression => encodeURIComponent(expression)));
-    for (const key of ['min', 'max', 'step', 'options', 'label', 'placeholder', 'disabled', 'visible', 'loading', 'pressed']) {
-      const raw = params.get(key);
-      if (raw === null || !raw.includes('{{')) continue;
-      const expression = /^\{\{\s*([\s\S]*?)\s*\}\}$/.exec(raw)?.[1]?.trim();
-      const value = this.values.find(item => item.reference === expression);
-      if (key === 'options' && Array.isArray(value?.value)) {
-        params.set(key, JSON.stringify(value.value));
-      } else {
-        params.set(key, this.renderer.interpolate(raw));
-      }
-    }
-    return '?' + params.toString();
   }
 
   private resolvedExpressions(): ReadonlyMap<string, string> {
@@ -971,6 +956,74 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
     this.copied.set(true);
     window.setTimeout(() => this.copied.set(false), 1500);
   }
+}
+
+function noteContent(
+  values: () => MarkdownInterpolationValue[],
+  resolved: () => ReadonlyMap<string, string>,
+) {
+  function interpolate(text: string) {
+    const evaluatedValues = resolved();
+    return text.replace(/\{\{\s*([\s\S]*?)\s*\}\}/g, (match, expression: string) => {
+      const key = expression.trim();
+      const evaluated = evaluatedValues.get(key);
+      if (evaluated !== undefined) return evaluated;
+      const value = values().find((candidate) => candidate.reference === key);
+      return value === undefined || value.error ? '?' : value.display;
+    });
+  }
+  function resolveWidgetQuery(query: string | undefined): string {
+    const params = new URLSearchParams(
+      (query?.slice(1) ?? '').replace(/\{\{[\s\S]*?\}\}/g, (expression) =>
+        encodeURIComponent(expression),
+      ),
+    );
+    for (const key of [
+      'min',
+      'max',
+      'step',
+      'options',
+      'label',
+      'placeholder',
+      'disabled',
+      'visible',
+      'loading',
+      'pressed',
+    ]) {
+      const raw = params.get(key);
+      if (raw === null || !raw.includes('{{')) continue;
+      const expression = /^\{\{\s*([\s\S]*?)\s*\}\}$/.exec(raw)?.[1]?.trim();
+      const value = values().find((item) => item.reference === expression);
+      if (key === 'options' && Array.isArray(value?.value)) {
+        params.set(key, JSON.stringify(value.value));
+      } else {
+        params.set(key, interpolate(raw));
+      }
+    }
+    return '?' + params.toString();
+  }
+
+  return {
+    interpolate,
+    valueHtml: (expression, width, height) =>
+      interpolateHtml(
+        width !== null && height !== null
+          ? `[{{ ${expression} }}](#sheet-output?width=${width}&height=${height})`
+          : `{{ ${expression} }}`,
+        values(),
+        resolved(),
+      ),
+    widget: (label, reference, query) => {
+      const widget = parseInputWidget(
+        label.replace(/\{\{\s*([\s\S]*?)\s*\}\}/g, (match, expression: string) =>
+          expression.trim() === reference ? '' : interpolate(match),
+        ),
+        resolveWidgetQuery(query),
+        values().find((value) => value.reference === reference),
+      );
+      return widget;
+    },
+  } satisfies Pick<NoteNodeRenderer, 'interpolate' | 'valueHtml' | 'widget'>;
 }
 
 function interpolateHtml(
