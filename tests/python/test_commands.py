@@ -264,21 +264,18 @@ def web_root(tmp_path, monkeypatch):
     return root
 
 
-def test_new_creates_a_working_starter_and_links_the_guide_only_while_untouched(tmp_path, web_root, monkeypatch, capsys):
+def test_new_creates_a_working_starter_and_opens_it_directly(tmp_path, web_root, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert command_main(['new', '--headless']) == 0
     path = tmp_path / 'untitled.workbook.py'
     output = capsys.readouterr().out
-    assert 'Created untitled.workbook.py' in output and '&new=1' in output
+    # The file exists already: the editor opens it without a getting-started guide.
+    assert 'Created untitled.workbook.py' in output and 'new=1' not in output
     with SheetSession.load(path) as session:
         assert session.values.total() == 13.5
-    # `new` never overwrites; `edit` reopens the untouched starter with the guide.
+    # `new` never overwrites; `edit` reopens the starter.
     assert command_main(['new', '--headless']) == 2
     assert 'already exists' in capsys.readouterr().err
-    assert command_main(['edit', '--headless']) == 0
-    assert '&new=1' in capsys.readouterr().out
-    # Once edited, it is an ordinary workbook.
-    path.write_text(path.read_text().replace('"""# New workbook', '"""# My model'))
     assert command_main(['edit', '--headless']) == 0
     assert 'new=1' not in capsys.readouterr().out
 

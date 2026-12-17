@@ -2114,15 +2114,17 @@ export class App implements OnInit, OnDestroy {
         { id: 'undo', group: 'Workbook', label: 'Undo', shortcut: 'Ctrl/Cmd+Z', disabled: !this.hasUndo(), run: () => this.undo() },
         { id: 'redo', group: 'Workbook', label: 'Redo', shortcut: 'Ctrl/Cmd+Y', disabled: !this.hasRedo(), run: () => this.redo() },
         { id: 'save', group: 'File', label: 'Save', shortcut: 'Ctrl/Cmd+S', disabled: this.saving(), run: () => void this.saveSheet() },
-        { id: 'save-as', group: 'File', label: 'Save as…', disabled: this.saving(), run: () => void this.saveSheet({ saveAs: true }) },
-        { id: 'new', group: 'File', label: 'New workbook', shortcut: 'Ctrl/Cmd+Alt+N', run: () => this.openNewProject() },
-        { id: 'new-window', group: 'File', label: 'New window', run: () => void this.openNewWindow() },
-        { id: 'open', group: 'File', label: 'Open workbook…', shortcut: 'Ctrl/Cmd+O', run: () => {
-          const input = document.querySelector<HTMLInputElement>('.topbar .file-input');
-          if (input) void this.openSheet(input);
-        } },
-        ...this.examples.map(example => ({ id: 'example-' + example.file, group: 'Examples', label: 'Open example: ' + example.title,
-          run: () => void this.openExample(example.file) })),
+        ...(this.fileTab() ? [] : [
+          { id: 'save-as', group: 'File', label: 'Save as…', disabled: this.saving(), run: () => void this.saveSheet({ saveAs: true }) },
+          { id: 'new', group: 'File', label: 'New workbook', shortcut: 'Ctrl/Cmd+Alt+N', run: () => this.openNewProject() },
+          { id: 'new-window', group: 'File', label: 'New window', run: () => void this.openNewWindow() },
+          { id: 'open', group: 'File', label: 'Open workbook…', shortcut: 'Ctrl/Cmd+O', run: () => {
+            const input = document.querySelector<HTMLInputElement>('.topbar .file-input');
+            if (input) void this.openSheet(input);
+          } },
+          ...this.examples.map(example => ({ id: 'example-' + example.file, group: 'Examples', label: 'Open example: ' + example.title,
+            run: () => void this.openExample(example.file) })),
+        ]),
         { id: 'kernel-start', group: 'Python', label: 'Start Python', disabled: running || this.runtime.status() === 'loading', run: () => void this.enableWorkbook() },
         { id: 'kernel-stop', group: 'Python', label: this.stopLabel(), shortcut: 'Ctrl/Cmd+.', disabled: !this.stopAction() || this.stopAction() === 'stopping', run: () => void this.stopRunningCell() },
         { id: 'kernel-restart', group: 'Python', label: this.embeddedSession() ? 'Reconnect to Python script' : 'Restart Python', disabled: this.pendingStart() || this.runtime.status() === 'loading', run: () => void this.restartKernel() },
@@ -2548,6 +2550,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   protected async openNewWindow(): Promise<void> {
+    if (this.fileTab()) return;
     try {
       await openNewWindow();
     } catch (error) {
@@ -2662,6 +2665,9 @@ export class App implements OnInit, OnDestroy {
   private stopUsageMonitor?: () => void;
 
   protected readonly embeddedSession = signal(false);
+  /** Opened by the CLI to edit one file: commands that would leave that file are hidden,
+   * because their browser-only workbooks could only be downloaded. */
+  protected readonly fileTab = signal(false);
   protected readonly appRun = signal(false);
   private sessionLink: ReturnType<typeof linkedSession> = null;
   private attachedKernelSettings: { kernel: 'pyodide' | 'local'; python: string } | null = null;
@@ -2673,6 +2679,7 @@ export class App implements OnInit, OnDestroy {
     this.diagnostics.setMemoryProbe(()=>this.memoryDiagnostics());
     try { this.sessionLink = linkedSession(location.search, location.hash); }
     catch (error) { this.evaluationError = String(error); this.pendingStart.set(true); return; }
+    this.fileTab.set(this.sessionLink !== null);
     this.initializeSession();
   }
 
@@ -2722,11 +2729,9 @@ export class App implements OnInit, OnDestroy {
     // A link to a bundled example (from the website) opens it in this window, unless the
     // window already holds the learner's earlier work on it (restored above).
     const example = restored ? null : linkedExample(location.search);
-    // From the command line, only a blank new workbook offers the guide (`new=1` in its link).
-    const newSessionWorkbook = this.sessionLink !== null && new URLSearchParams(location.search).get('new') === '1';
+    // From the command line the file already exists: no guide (it stays in the More menu).
     this.gettingStartedOpen.set(
-      !restored && !gettingStartedDismissed && example === null && !handedOver
-        && (!this.sessionLink || newSessionWorkbook),
+      !restored && !gettingStartedDismissed && example === null && !handedOver && !this.sessionLink,
     );
     // A new, untouched workbook: opening another one replaces it instead of adding a window.
     if (!restored && example === null && !handedOver) {
@@ -4429,6 +4434,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   protected openNewProject(): void {
+    if (this.fileTab()) return;
     this.newProjectName = 'Untitled workbook';
     this.newProjectTemplate = 'note';
     this.newProjectColumns = 10;
@@ -4941,6 +4947,7 @@ export class App implements OnInit, OnDestroy {
   protected async saveSheet(options: { saveAs?: boolean } = {}): Promise<void> {
     if (this.appRun()) return;
     if (this.saving()) return;
+    if (options.saveAs && this.fileTab()) return;
     this.lastSaveOptions = { ...options };
     this.saving.set(true);
     this.saveFeedback.set(null);
@@ -5059,6 +5066,7 @@ export class App implements OnInit, OnDestroy {
   }
 
   protected async openSheet(input: HTMLInputElement): Promise<void> {
+    if (this.fileTab()) return;
     input.click();
   }
 
@@ -5133,6 +5141,7 @@ export class App implements OnInit, OnDestroy {
 
   /** Open a bundled example (Examples menu, Getting started). It waits for "Start workbook". */
   protected async openExample(name: string): Promise<void> {
+    if (this.fileTab()) return;
     await this.openWorkbook({ kind: 'example', name }, () => this.openExampleHere(name));
   }
 
@@ -6595,6 +6604,7 @@ export class App implements OnInit, OnDestroy {
       this.stopSessionMonitor?.();
       this.runtime.detachSession();
       this.embeddedSession.set(false);
+      this.fileTab.set(false);
       this.sessionLink = null;
     }
     // An opened workbook is read first; Edit (or a new note) switches to editing.

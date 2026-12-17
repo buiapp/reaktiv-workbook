@@ -243,9 +243,11 @@
       </button>
       <!-- Rare commands live here and in the command palette, not in the top bar. -->
       <div class="more-commands" aria-label="Workbook files">
+@if (!fileTab()) {
 <ng-container *ngTemplateOutlet="newWorkbookCommand" />
 <ng-container *ngTemplateOutlet="newWindowCommand" />
 <ng-container *ngTemplateOutlet="openWorkbookCommand" />
+}
 <ng-container *ngTemplateOutlet="themeCommand" />
       </div>
       <!-- Shown here only when the window is too narrow for them in the top bar. -->
@@ -254,6 +256,7 @@
 <ng-container *ngTemplateOutlet="undoCommand" />
 <ng-container *ngTemplateOutlet="redoCommand" />
       </div>
+      @if (!fileTab()) {
       <select
         class="example-select"
         aria-label="Open example workbook"
@@ -271,6 +274,7 @@
           </optgroup>
         }
       </select>
+      }
       <div class="toolbar-group utility-actions" aria-label="Workbook tools">
         <button class="toolbar-button" type="button" aria-label="MCP server and agent access"
           data-label="MCP server / Agent access" (click)="agentAccessOpen.set(true)">
@@ -2356,7 +2360,7 @@
 
   @if (gettingStartedOpen()) {
     @defer (when gettingStartedOpen()) {
-      <app-getting-started [initialView]="viewMode()" [examples]="examples" [session]="embeddedSession()"
+      <app-getting-started [initialView]="viewMode()" [examples]="examples" [fileTab]="fileTab()"
         (viewRequested)="viewMode.set($event); actionsOpen.set(false)"
         (closed)="viewMode.set($event); closeGettingStarted()"
         (exampleSelected)="closeGettingStarted(); openExample($event)"

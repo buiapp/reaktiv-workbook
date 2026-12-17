@@ -202,14 +202,9 @@ export function tourPosition(
               ><span>Inputs, formulas, linked inputs, resources, effects, and notes · 8 steps</span>
             </button>
           </div>
+          @if (!fileTab()) {
           <details>
             <summary>Explore an example workbook</summary>
-            @if (session()) {
-              <p class="example-hint">
-                Examples open in a new browser tab. To keep one as a file next to this workbook, run
-                <code>reaktiv-workbook new --from welcome</code> (or another example's name).
-              </p>
-            }
             @for (group of levels; track group.level) {
               @if (hasLevel(group.level)) {
                 <h3 class="example-level">{{ group.label }}</h3>
@@ -224,6 +219,7 @@ export function tourPosition(
               }
             }
           </details>
+          }
         }
       </div>
       <footer>
@@ -237,9 +233,11 @@ export function tourPosition(
           </button>
         } @else {
           <button type="button" (click)="finish()">Explore on my own</button>
-          <button type="button" class="primary-button" (click)="createRequested.emit()">
-            Create a project
-          </button>
+          @if (!fileTab()) {
+            <button type="button" class="primary-button" (click)="createRequested.emit()">
+              Create a project
+            </button>
+          }
         }
       </footer>
     </section>
@@ -378,11 +376,6 @@ export function tourPosition(
     .example {
       margin: 8px 0;
     }
-    .example-hint {
-      margin: 8px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
     .example-level {
       margin: 14px 0 2px;
       color: var(--muted);
@@ -406,8 +399,8 @@ export function tourPosition(
 export class GettingStartedComponent implements OnInit, OnDestroy {
   readonly initialView = input.required<View>();
   readonly examples = input.required<readonly ExampleWorkbook[]>();
-  /** Attached to a `reaktiv-workbook` session: examples open in a new tab, not this file. */
-  readonly session = input(false);
+  /** Opened by the CLI for one file: no examples or new projects, only the tours. */
+  readonly fileTab = input(false);
   protected readonly levels = EXAMPLE_LEVELS;
   protected hasLevel(level: ExampleLevel): boolean {
     return this.examples().some(example => example.level === level);

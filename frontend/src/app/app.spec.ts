@@ -5169,9 +5169,10 @@ describe('python error messages', () => {
 });
 
 describe('App start', () => {
-  it.each([true, false])('offers the guide for a new CLI workbook only (new=%s) and shows it as saved', async isNew => {
+  it('opens a CLI workbook directly, as saved, without commands that would leave its file', async () => {
     localStorage.clear();
-    history.replaceState(null, '', `/?session=${encodeURIComponent('http://127.0.0.1:8765')}${isNew ? '&new=1' : ''}#token=t`);
+    // `new=1` came from older CLI versions: it no longer opens the guide.
+    history.replaceState(null, '', `/?session=${encodeURIComponent('http://127.0.0.1:8765')}&new=1#token=t`);
     const runtime = new RuntimeServiceStub() as RuntimeServiceStub & {
       attachSession(): Promise<unknown>; monitorSession(): () => void;
     };
@@ -5187,13 +5188,42 @@ describe('App start', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('app-getting-started') !== null).toBe(isNew);
-    if (isNew) {
-      // Examples open in a new tab there; the hint shows how to copy one next to the file.
-      expect(compiled.querySelector('app-getting-started .example-hint')?.textContent).toContain('reaktiv-workbook new --from');
-    }
+    expect(compiled.querySelector('app-getting-started')).toBeNull();
     // The file is on disk already: the CLI wrote it before the editor opened.
     expect(compiled.querySelector('.document-save-state')?.textContent?.trim()).toBe('Saved');
+
+    // New, Open, New window, Examples and Save as would only make downloadable browser copies.
+    for (const label of ['New workbook', 'New window', 'Open workbook']) {
+      expect(compiled.querySelector(`[data-label="${label}"]`)).toBeNull();
+    }
+    expect(compiled.querySelector('.example-select')).toBeNull();
+    const app = fixture.componentInstance as unknown as {
+      paletteCommands(): {id: string}[]; newProjectOpen(): boolean; showGettingStarted(): void;
+    };
+    const ids = app.paletteCommands().map(command => command.id);
+    expect(ids).toContain('save');
+    expect(ids.filter(id => ['save-as', 'new', 'new-window', 'open'].includes(id) || id.startsWith('example-'))).toEqual([]);
+    const files = TestBed.inject(WorkbookFileService);
+    const download = vi.spyOn(files, 'downloadBrowser').mockImplementation(() => undefined);
+    const input = compiled.querySelector<HTMLInputElement>('.file-input')!;
+    const pick = vi.spyOn(input, 'click');
+    for (const shortcut of [
+      {key: 'n', code: 'KeyN', altKey: true}, {key: 'o', code: 'KeyO'}, {key: 's', code: 'KeyS', shiftKey: true},
+    ]) {
+      window.dispatchEvent(new KeyboardEvent('keydown', {...shortcut, ctrlKey: true, bubbles: true}));
+    }
+    await fixture.whenStable();
+    expect(app.newProjectOpen()).toBe(false);
+    expect(pick).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+
+    // Getting started, from the More menu, keeps only the tours.
+    app.showGettingStarted();
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    const guide = compiled.querySelector('app-getting-started')!;
+    expect(guide.querySelector('.tour-choices')).not.toBeNull();
+    expect(guide.querySelector('.example')).toBeNull();
+    expect(guide.textContent).not.toContain('Create a project');
     fixture.destroy(); history.replaceState(null, '', '/');
   });
 

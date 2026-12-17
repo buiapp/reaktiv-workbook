@@ -107,13 +107,6 @@ def starter_document(name: str) -> SheetDocument:
     ))
 
 
-def is_untouched_starter(path: Path) -> bool:
-    try:
-        return path.read_text(encoding='utf-8') == starter_document(workbook_stem(path.name)).dumps()
-    except (OSError, UnicodeDecodeError):
-        return False
-
-
 def example_files() -> dict[str, Path]:
     """Bundled examples by name: `welcome`, `education/motion`, …"""
     root = frontend_root() / 'examples'
@@ -165,7 +158,6 @@ def serve_workbook(path: Path, *, mode: Literal['edit', 'run'], host: str = '127
         create_workbook(path)
     if not path.is_file():
         raise FileNotFoundError(f'Workbook not found: {path}')
-    starter = resume is None and mode == 'edit' and is_untouched_starter(path)
     initial = SheetDocument.load(resume) if resume is not None else None
     stopped = Event()
     restarting: list[bool] = []
@@ -179,9 +171,6 @@ def serve_workbook(path: Path, *, mode: Literal['edit', 'run'], host: str = '127
                 Timer(0.3, stopped.set).start()
             session.restart = restart
         url = session.open_editor(host=host, port=port, open_browser=False, allow_remote=allow_remote)
-        if starter:
-            # The editor offers the getting-started guide and examples for a blank workbook.
-            url = with_query(url, ('new', '1'))
         bridge: AgentBridge | None = None
         try:
             agents = ''

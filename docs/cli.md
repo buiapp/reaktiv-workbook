@@ -19,6 +19,9 @@ The examples below use the installed `reaktiv-workbook` command; with uvx, put `
 The editor runs in your browser; the command serves it until you press Ctrl+C. Closing
 the browser does not stop it.
 
+The editor works on that one file: **Save** (Ctrl/Cmd+S) writes it to disk. To create,
+open or copy another workbook, run `new` or `edit` again in the terminal.
+
 | Option | Use it to |
 | --- | --- |
 | `--sandbox` | Install the workbook's declared packages into an environment of its own (needs [uv](https://docs.astral.sh/uv/)) |
