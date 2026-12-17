@@ -1,3 +1,4 @@
+@use 'slide';
 dialog {
   position: fixed;
   inset: 0;
@@ -18,92 +19,7 @@ dialog {
   background: #141518;
   outline: none;
 }
-article {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  container-type: size;
-  display: flex;
-  color-scheme: light;
-  --accent: #6142bc;
-  background: #fcfaf4;
-}
-article[data-theme='graphite'] {
-  color-scheme: dark;
-  background: #1d2022;
-  --accent: #c4ee76;
-}
-article[data-theme='ocean'] {
-  background: #e6f4f6;
-  --accent: #006773;
-  font-family: Georgia, serif;
-}
-.note-document {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  margin: auto;
-  padding: 5cqh 7cqw;
-}
-:host ::ng-deep article .note-document .ProseMirror {
-  padding: 0;
-  min-height: 0;
-  font-size: clamp(18px, min(2.35cqw, 4.5cqh), 56px);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  > :is(h1, h2):first-child {
-    color: var(--accent);
-    font-size: 1.9em;
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-    margin: 0 0 0.45em;
-    grid-column: 1 / -1;
-  }
-  > * {
-    min-width: 0;
-  }
-  img {
-    max-height: 72cqh;
-    object-fit: contain;
-  }
-  pre {
-    white-space: pre-wrap;
-  }
-}
-:host ::ng-deep article:is([data-layout='title'], [data-layout='statement']) .ProseMirror {
-  text-align: center;
-  text-wrap: balance;
-  > :is(h1, h2):first-child {
-    font-size: 2.6em;
-  }
-}
-:host ::ng-deep article[data-layout='statement'] .ProseMirror > :first-child {
-  font-size: clamp(44px, 9cqw, 200px);
-  font-weight: 750;
-  letter-spacing: -0.05em;
-  color: var(--accent);
-}
-article[data-layout='full'] .note-document {
-  padding: 1cqw;
-}
-:host ::ng-deep article[data-layout='full'] .ProseMirror img {
-  max-height: 96cqh;
-  width: 100%;
-}
-:host ::ng-deep article:is([data-layout='dashboard'], [data-layout='split']) .ProseMirror {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2cqh 3cqw;
-  align-items: center;
-  @container (width < 660px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-:host ::ng-deep article[data-layout='dashboard'] .ProseMirror > :not(h1, h2) {
-  padding: 0.8em;
-  background: light-dark(#00000008, #ffffff0d);
-  border-radius: 0.5em;
-}
+article { flex: 1; }
 aside {
   max-height: 25vh;
   overflow: auto;

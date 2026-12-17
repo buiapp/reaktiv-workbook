@@ -3,7 +3,8 @@
     @for (page of [current()]; track page) {
       <article
         [attr.data-layout]="layout()"
-        [attr.data-theme]="theme()"
+        [attr.data-theme]="slide().background ?? theme()"
+        [attr.data-columns]="slide().columns"
         aria-label="Slide"
         tabindex="0"
       >
@@ -41,7 +42,7 @@
         (change)="chooseLayout($any($event.target).value)"
       >
         @for (name of layouts; track name) {
-          <option [value]="name">{{ name }}</option>
+          <option [selected]="name === layout()" [value]="name">{{ name }}</option>
         }
       </select>
       <select
@@ -50,7 +51,7 @@
         (change)="theme.set($any($event.target).value)"
       >
         @for (name of themes; track name) {
-          <option [value]="name">{{ name }}</option>
+          <option [selected]="name === theme()" [value]="name">{{ name }}</option>
         }
       </select>
       @if (slide().notes) {

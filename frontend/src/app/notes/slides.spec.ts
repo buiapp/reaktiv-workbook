@@ -1,4 +1,4 @@
-import { presentation } from './slides';
+import { deckMarkdown, editableDeck, presentation } from './slides';
 import { markdownToHtml, htmlToMarkdown } from '../markdown-conversion';
 
 describe('Markdown presentations', () => {
@@ -32,5 +32,39 @@ describe('Markdown presentations', () => {
 
   it('keeps an empty note navigable', () => {
     expect(presentation('').slides).toHaveLength(1);
+  });
+});
+
+describe('Slide designer Markdown', () => {
+  it('pins boundaries and keeps references, widgets and literal speaker notes when reordered', () => {
+    const source =
+      '# Intro\n\n[doc][ref]\n\n## Sales\n\n[Rate: {{ rate }}](#sheet-input:rate)\n\n[ref]: https://example.com';
+    const deck = editableDeck(source);
+    deck.theme = 'graphite';
+    deck.slides.reverse();
+    Object.assign(deck.slides[0], {
+      layout: 'split',
+      background: 'ocean',
+      columns: 'right',
+      notes: 'theme: paper\n```\n\nLast line\n',
+    });
+    const saved = deckMarkdown(deck);
+    expect(editableDeck(saved)).toEqual(deck);
+    expect(saved.match(/\[ref\]:/g)).toHaveLength(1);
+    expect(presentation(saved).slides[0].source).toContain('[Rate: {{ rate }}](#sheet-input:rate)');
+    expect(presentation(saved).slides[1].source).toContain('[ref]: https://example.com');
+  });
+
+  it('retains a slide while clearing all its content', () => {
+    const deck = editableDeck('# First\n\n---\n\n## Second');
+    deck.slides[0].source = '';
+    expect(editableDeck(deckMarkdown(deck))).toEqual(deck);
+  });
+
+  it('keeps new headings inside the final remaining slide', () => {
+    const deck = editableDeck('# One\n\n---\n\n## Two');
+    deck.slides.pop();
+    deck.slides[0].source += '\n\n## More';
+    expect(editableDeck(deckMarkdown(deck))).toEqual(deck);
   });
 });

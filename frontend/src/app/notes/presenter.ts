@@ -23,6 +23,7 @@ import { layouts, presentation, themes } from './slides';
   styleUrl: './presenter.scss',
 })
 export class Presenter {
+  readonly startIndex = input(0);
   readonly source = input.required<string>();
   readonly cellId = input.required<string>();
   readonly values = input.required<MarkdownInterpolationValue[]>();
@@ -36,7 +37,10 @@ export class Presenter {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly deck = computed(() => presentation(this.source()));
   protected readonly slides = computed(() => this.deck().slides);
-  protected readonly index = linkedSignal({ source: () => this.cellId(), computation: () => 0 });
+  protected readonly index = linkedSignal({
+    source: () => this.cellId(),
+    computation: () => this.startIndex(),
+  });
   protected readonly current = computed(() => Math.min(this.index(), this.slides().length - 1));
   protected readonly slide = computed(() => this.slides()[this.current()]);
   protected readonly themes = themes;

@@ -54,6 +54,28 @@ yourself, insert horizontal separators between slides. Once the note has a
 separator, only separators start new slides. In Source, put a blank line
 above and below each `---` so Markdown treats it as a separator.
 
+### Design slides visually
+
+With the kernel running, choose **Edit** in Notes, then **Slides**. If
+Source is active, turn it off first. Try the **Live presentations** example.
+
+- Pick a thumbnail to edit that slide. Drag thumbnails into order or use
+  the up and down buttons. **New slide** and **Duplicate** insert after
+  the selection. Duplicates still read the same workbook cells.
+- Click the slide to write. Type `/` for blocks or use **Value or chart**,
+  **Widget**, **Image** and **Link** to insert content at the cursor.
+- **Theme** applies to the whole deck. **Background** overrides it for
+  one slide. For a **Split** layout, choose equal columns or give the left
+  or right side twice the space.
+- Write cues under **Speaker notes**. Choose **Present from here** to
+  rehearse the selected slide, or **Present** to start at the beginning.
+- Toggle **Slides** off to return to the note, or open **Source** to see
+  the Markdown. Save the workbook as usual.
+
+Opening the designer leaves your note unchanged. Your first design edit
+adds explicit slide breaks and settings to the note. Adding headings
+inside a slide then keeps them together. Use **New slide** for a new page.
+
 ### Choose a layout and add speaker notes
 
 The layout selector changes the current slide. The theme selector changes
@@ -89,7 +111,11 @@ number, or **full** for a chart with minimal margins. **Split** places
 successive blocks side by side below the heading. **Dashboard** gives each
 block a card. Both stack on narrow screens.
 
-Other lines in the block become plain-text speaker notes. **Speaker notes**
+Optional `background: ocean` sets one slide’s palette. Use `columns: left`
+or `columns: right` for a wider column on a split slide.
+
+Other lines in the block become plain-text speaker notes. The designer
+uses a `notes:` line so subsequent lines are always treated as cues. **Speaker notes**
 reveals them **on the same screen as the slide**. They hide again when
 you change slides. The block is hidden in reading mode but visible when
 editing and may appear in exports. Keep confidential information out of it.

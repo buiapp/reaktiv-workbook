@@ -1,6 +1,7 @@
 import type { ResolvedCellWidget } from './sheet.types';
 import { actionWidgetState, refusedInputState, type InputRefusal, type WidgetActionRequest, type WidgetActionFeedback } from './widget-action';
 import { isWidgetDebounce, widgetBlocked } from './widget-config';
+import { SlideDesigner } from './notes/slide-designer';
 import { Presenter } from './notes/presenter';
 import { CommonModule } from '@angular/common';
 import {
@@ -11,6 +12,7 @@ import {
   HostListener,
   Input,
   OnChanges,
+  SimpleChanges,
   OnDestroy,
   Output,
   ViewChild,
@@ -78,7 +80,7 @@ export interface MarkdownWidgetChange {
 
 @Component({
   selector: 'app-markdown-cell-editor',
-  imports: [Presenter, CommonModule, ProseKitBlockEditorComponent, PythonEditorComponent, UiIconComponent, ZoomControlComponent],
+  imports: [SlideDesigner, Presenter, CommonModule, ProseKitBlockEditorComponent, PythonEditorComponent, UiIconComponent, ZoomControlComponent],
   template: `
     <section class="note-editor" aria-label="Markdown note editor">
       <header class="note-toolbar view-header">
@@ -87,7 +89,11 @@ export interface MarkdownWidgetChange {
           <span class="eyebrow">{{ cellId }}</span>
         </div>
         <div class="toolbar-actions">
-          <button type="button" class="present-note" (click)="presenting.set(true)">Present</button>
+          <button type="button" class="present-note" (click)="presentFrom(0)">Present</button>
+          @if (!readOnly && !showSource) {
+            <button type="button" class="slides-toggle" [class.active]="designing()"
+              [attr.aria-pressed]="designing()" (click)="designing.set(!designing())">Slides</button>
+          }
           @if (!interactive) {
             <span class="read-only-pill" title="Start the workbook to edit">Read-only</span>
           }
@@ -108,7 +114,7 @@ export interface MarkdownWidgetChange {
               Source
             </button>
           }
-          @if (!showSource && !readOnly) {
+          @if (!showSource && !readOnly && !designing()) {
             <div class="insert-menu-anchor" (click)="$event.stopPropagation()">
               <button
                 type="button"
@@ -149,7 +155,7 @@ export interface MarkdownWidgetChange {
               }
             </div>
           }
-          @if (!showSource) {
+          @if (!showSource && !designing()) {
             <button
               type="button"
               class="toc-toggle"
@@ -199,7 +205,7 @@ export interface MarkdownWidgetChange {
 
       @if (presenting()) {
         @defer (on immediate) {
-          <app-presenter [cellId]="cellId" [source]="source" [renderer]="slideRenderer"
+          <app-presenter [startIndex]="firstSlide" [cellId]="cellId" [source]="source" [renderer]="slideRenderer"
             [values]="values" [interactive]="interactive" [evaluatedSource]="evaluatedSource"
             [widgetActivity]="widgetActivity" (exited)="presenting.set(false)" />
         } @loading {
@@ -208,7 +214,18 @@ export interface MarkdownWidgetChange {
           <button (click)="presenting.set(false)">Could not load slides. Return to note</button>
         }
       }
-      @if (showSource) {
+      @if (designing() && !readOnly && !showSource) {
+        @defer (on immediate) {
+          <app-slide-designer [source]="source" [cellId]="cellId" [renderer]="renderer"
+            [values]="values" [noteLinks]="noteLinks" [readOnly]="readOnly"
+            [evaluatedSource]="evaluatedSource" [widgetActivity]="widgetActivity"
+            (sourceChange)="updateFromEditor($event)" (present)="presentFrom($event)" />
+        } @loading {
+          <p>Opening slides…</p>
+        } @error {
+          <button (click)="designing.set(false)">Could not load slides. Return to note</button>
+        }
+      } @else if (showSource) {
         <div class="raw-source" [style.zoom]="zoom">
           <app-python-editor
             class="raw-markdown-editor"
@@ -260,8 +277,10 @@ export interface MarkdownWidgetChange {
         }
       </div>
       }
-      <app-zoom-control label="Note zoom" [zoom]="zoom" outLabel="Zoom note out" inLabel="Zoom note in"
-        (zoomOut)="changeZoom(-0.1)" (reset)="resetZoom()" (zoomIn)="changeZoom(0.1)" />
+      @if (!designing()) {
+        <app-zoom-control label="Note zoom" [zoom]="zoom" outLabel="Zoom note out" inLabel="Zoom note in"
+          (zoomOut)="changeZoom(-0.1)" (reset)="resetZoom()" (zoomIn)="changeZoom(0.1)" />
+      }
     </section>
   `,
   styles: `
@@ -496,6 +515,7 @@ export interface MarkdownWidgetChange {
       color: light-dark(#4b36a8, #b7adff);
       font-weight: 650;
     }
+    .toolbar-actions .slides-toggle.active,
     .toolbar-actions .toc-toggle.active,
     .toolbar-actions .source-toggle.active {
       color: var(--theme-ink, light-dark(#1d1d1b, #e7e7e2));
@@ -669,6 +689,13 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
   @ViewChild(ProseKitBlockEditorComponent)
   private prosekitEditor?: ProseKitBlockEditorComponent;
 
+  protected readonly designing = signal(false);
+  protected firstSlide = 0;
+  protected presentFrom(index: number): void {
+    this.firstSlide = index;
+    this.presenting.set(true);
+  }
+
   protected readonly presenting = signal(false);
   protected readonly copied = signal(false);
   protected readonly imageError = signal<string | null>(null);
@@ -826,8 +853,8 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
 
   protected get widgetActivity():string {return JSON.stringify([this.runningAction,this.runningActions,this.cancellingActions,this.actionBusy,this.actionFeedback,this.inputRefusal]);}
 
-  ngOnChanges(): void {
-    // Content changes flow into the editor through its inputs.
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['cellId'] || this.showSource || this.readOnly) this.designing.set(false);
   }
 
   protected updateFromEditor(source: string): void {

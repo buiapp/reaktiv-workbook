@@ -50,6 +50,46 @@ const plotValue: MarkdownInterpolationValue = {
 };
 
 describe('Note page editor', () => {
+  it('edits the selected slide through the note draft and keeps the slide order and theme', async () => {
+    const { fixture, emitted } = await mountNote(
+      '# Start\n\n```slide\ntheme: graphite\n```\n\n## End',
+    );
+    fixture.componentInstance.sourceChange.subscribe((source) =>
+      fixture.componentRef.setInput('source', source),
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('.slides-toggle')!.click();
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(host.querySelector('app-slide-designer h1')).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
+    const designer = host.querySelector('app-slide-designer')!;
+    const select = designer.querySelectorAll('select');
+    expect(select[0].value).toBe('graphite');
+    expect(select[2].value).toBe('title');
+    expect(emitted).toEqual([]);
+    const click = (selector: string) => {
+      designer.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+    click('.add');
+    select[2].value = 'split';
+    select[2].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    click('[aria-label="Move slide earlier"]');
+    expect(designer.querySelectorAll('.thumb')).toHaveLength(3);
+    expect(emitted.at(-1)).toMatch(/^## New slide\n\n```slide\ntheme: graphite\nlayout: split/);
+    expect(emitted.at(-1)).toContain('# Start');
+    expect(emitted.at(-1)).toContain('## End');
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+    expect(host.querySelector('app-slide-designer')).toBeNull();
+    expect(host.querySelector('.slides-toggle')).toBeNull();
+  });
+
   it('presents live controls without editing the note or taking slider keys', async () => {
     const source =
       '# First\n\n## Budget\n\n[Amount](#sheet-input:amount?type=range&min=0&max=100)\n\n{{ amount }}\n\n```slide\nAsk the team\n```';

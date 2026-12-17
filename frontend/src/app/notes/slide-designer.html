@@ -1,0 +1,143 @@
+<div class="studio">
+  <nav aria-label="Slide thumbnails">
+    <button class="add" (click)="add()">＋ New slide</button>
+    <div class="rail" #rail>
+      @for (thumb of thumbnails(); track $index; let i = $index) {
+        <button
+          class="thumb"
+          [attr.aria-current]="i === index() ? 'step' : null"
+          [attr.aria-label]="'Slide ' + (i + 1) + ': ' + thumb.title"
+          draggable="true"
+          (dragstart)="drag($event, i)"
+          (dragover)="over($event, i)"
+          (drop)="drop($event, i)"
+          (dragend)="endDrag()"
+          [class.drop]="target() === i"
+          (click)="select(i)"
+        >
+          <span class="mini" [attr.data-theme]="thumb.theme" [attr.data-layout]="thumb.layout">
+            <strong>{{ thumb.title }}</strong>
+            @for (block of thumb.blocks; track $index) {
+              <span>{{ block }}</span>
+            }
+          </span>
+          <span class="caption">{{ i + 1 }} · {{ thumb.layout }}</span>
+        </button>
+      }
+    </div>
+  </nav>
+  <section>
+    <div class="tools">
+      <strong>Slide {{ index() + 1 }} / {{ slides().length }}</strong>
+      <button
+        (click)="move(index(), index() - 1)"
+        [disabled]="!index()"
+        aria-label="Move slide earlier"
+      >
+        ↑
+      </button>
+      <button
+        (click)="move(index(), index() + 1)"
+        [disabled]="index() === slides().length - 1"
+        aria-label="Move slide later"
+      >
+        ↓
+      </button>
+      <button (click)="add(true)">Duplicate</button>
+      @if (deleting()) {
+        <button class="remove" (click)="remove()">Confirm delete</button>
+        <button (click)="deleting.set(false)">Cancel</button>
+      } @else {
+        <button [disabled]="slides().length === 1" (click)="deleting.set(true)">Delete</button>
+      }
+      <button class="play" (click)="present.emit(index())">Present from here</button>
+    </div>
+    <div class="settings">
+      <label
+        >Theme
+        <select [value]="deck().theme" (change)="setTheme($any($event.target).value)">
+          @for (name of themes; track name) {
+            <option [selected]="name === deck().theme" [value]="name">{{ name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Background
+        <select
+          [value]="current().background ?? ''"
+          (change)="change({ background: $any($event.target).value || undefined })"
+        >
+          <option value="">From theme</option>
+          @for (name of themes; track name) {
+            <option [selected]="name === current().background" [value]="name">{{ name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Layout
+        <select [value]="current().layout" (change)="change({ layout: $any($event.target).value })">
+          @for (name of layouts; track name) {
+            <option [selected]="name === current().layout" [value]="name">{{ name }}</option>
+          }
+        </select></label
+      >
+      @if (current().layout === 'split') {
+        <label
+          >Columns
+          <select
+            [value]="current().columns ?? 'equal'"
+            (change)="change({ columns: $any($event.target).value })"
+          >
+            @for (name of ratios; track name) {
+              <option [selected]="name === current().columns" [value]="name">
+                {{ name === 'equal' ? 'Equal' : name + ' wide' }}
+              </option>
+            }
+          </select></label
+        >
+      }
+    </div>
+    @for (key of [cellId() + ':' + index() + ':' + revision()]; track key) {
+      <div class="tools insert">
+        <strong>Insert</strong>
+        <button (click)="editor.appendParagraph()">Block</button>
+        <button (click)="editor.openCellPicker()">Value or chart</button>
+        <button (click)="editor.openWidgetPicker()">Widget</button>
+        <button (click)="editor.openImagePicker()">Image</button>
+        <button (click)="editor.openLinkDialog()">Link</button>
+      </div>
+      <article
+        [attr.data-layout]="current().layout"
+        [attr.data-theme]="current().background ?? deck().theme"
+        [attr.data-columns]="current().columns"
+        aria-label="Edit slide"
+      >
+        <app-prosekit-block-editor
+          #editor
+          class="note-document"
+          [source]="current().source"
+          [documentKey]="key"
+          [renderer]="renderer()"
+          [values]="values()"
+          [noteLinks]="noteLinks()"
+          [evaluatedSource]="evaluatedSource()"
+          [widgetActivity]="widgetActivity()"
+          [readOnly]="readOnly()"
+          [interactive]="!readOnly()"
+          (sourceChange)="change({ source: $event })"
+        />
+      </article>
+      <div class="cues">
+        <strong>Speaker notes</strong>
+        <app-python-editor
+          language="markdown"
+          ariaLabel="Slide speaker notes"
+          [resizable]="false"
+          [readOnly]="readOnly()"
+          [value]="current().notes"
+          (valueChange)="change({ notes: $event })"
+        />
+      </div>
+    }
+  </section>
+</div>
