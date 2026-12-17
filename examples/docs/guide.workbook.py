@@ -66,10 +66,11 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         | an anywidget | a live, interactive widget | custom controls |
         | `artifact(data, "report.csv", "text/csv")` | a download (images preview) | files to hand out |
 
-        You see a value in three places:
+        You can show a value in four places:
 
         - **In a note**, write the cell's label in double braces: {{ self.workbook.Snippets.braces()('revenue_chart') }}. Charts,
           tables, HTML and widgets appear only for a bare label.
+        - **On a slide**, choose **Present** in Notes. [Try the live presentation](#note-guide_presentations).
         - **In the grid**, tick *Show rendered in the grid* in the inspector to make the cell a dashboard
           tile, then drag its corner to make it bigger.
         - **In the inspector**, the selected cell's output is always shown in full.
@@ -526,7 +527,66 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
 
         ---
 
-        **Previous:** [7 · Widget rules and the JavaScript side](#note-guide_widget_rules)"""
+        **Previous:** [7 · Widget rules and the JavaScript side](#note-guide_widget_rules) · **Next:** [9 · Live presentations](#note-guide_presentations)"""
+
+    @cell("E9", label="guide_presentations")
+    @markdown
+    def guide_presentations(self):
+        return """# Live presentations
+
+        Choose **Present** on this note. Press **→** to see how a rate change affects a loan.
+
+        ```slide
+        theme: graphite
+        layout: title
+        Ask the audience what they expect a one-point rate increase to cost.
+        ```
+
+        ---
+
+        ## Try a different interest rate
+
+        [Interest rate (%): {{ self.rate() }}](#sheet-input:rate)
+
+        The monthly payment is **€{{ self.payment() }}**. Move the slider, then advance to the next slide.
+
+        ```slide
+        layout: split
+        This control changes the same loan as the one in chapter 2.
+        ```
+
+        ---
+
+        # €{{ self.payment() }}
+
+        Monthly payment at {{ self.rate() }}% over {{ self.years() }} years
+
+        ```slide
+        layout: statement
+        Try Freeze results, go back one slide, then Resume live.
+        ```
+
+        ---
+
+        ## Present to a group
+
+        Open **Presenter view** for private cues and a timer. Share only the original window.
+
+        **Freeze results** holds the numbers across slides. **Resume live** picks up the latest values.
+
+        Use **Export** for a PDF or PowerPoint with static slide images and no speaker notes.
+
+        ---
+
+        ## Make your own deck
+
+        Choose **Exit**, then **Edit → Slides**. Drag thumbnails to reorder slides, pick a layout or add a chart.
+
+        Switch to **Source** to see how horizontal rules divide this deck. In a regular note, first- and second-level headings start slides automatically.
+
+        Try **Examples → Live presentations** for all six layouts.
+
+        **Previous:** [8 · Math, diagrams, links, and the file](#note-guide_notes)"""
 
 
 class DataWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
@@ -811,7 +871,7 @@ class SnippetsWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
     {
         "formatVersion": 2,
         "name": "Reaktiv Workbook guide",
-        "layout": {"noteOrder": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8"]},
+        "layout": {"noteOrder": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"]},
     }
 )
 class ReaktivWorkbookGuideWorkbook(Workbook):

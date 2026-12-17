@@ -5,9 +5,10 @@ paragraph that depends on it updates; nothing else reruns.
 
 ![A note with sliders, live numbers and a chart next to the cells it is computed from](screenshot.jpg)
 
-A workbook is one plain Python file, `name.workbook.py`. You see it three ways:
+A workbook is one plain Python file, `name.workbook.py`. Explore it in four ways:
 
 - **Notes**: documents with live values, sliders and charts.
+- **[Presentations](notes.md#present-a-note)** let you turn notes into slides, change inputs during a talk, and export a PDF or PowerPoint.
 - **Cells**: a grid of inputs, formulas and plots.
 - **Graph**: what depends on what, drawn from your code.
 

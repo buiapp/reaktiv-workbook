@@ -10,6 +10,8 @@ updates — and nothing else reruns.
   code review, diffable in Git, runnable with `python`, and typed for your IDE.
 - **Notes and cells together.** Write documentation with live values, LaTeX, Mermaid
   diagrams and input widgets next to a spreadsheet-style grid and a dependency graph.
+- **[Live presentations](docs/notes.md#present-a-note).** Turn a note into slides, adjust inputs during a talk,
+  freeze results, or export the deck to PDF or PowerPoint.
 - **Real Python.** NumPy, pandas, Matplotlib, Plotly and anything installable; async
   resources, timers and explicit actions for work with side effects.
 - **From the command line.** `reaktiv-workbook edit` opens the browser IDE on your
