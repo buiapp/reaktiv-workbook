@@ -915,6 +915,7 @@ def test_example_documents_are_valid_and_dashboard_runs():
     assert set(documents) == {
         "welcome.workbook.py",
         "budget.workbook.py",
+        "live-presentations.workbook.py",
         "signal-lab.workbook.py",
         "model-fit.workbook.py",
         "async-resource.workbook.py",
@@ -938,6 +939,14 @@ def test_example_documents_are_valid_and_dashboard_runs():
         SheetDocument.loads(document.dumps()) == document
         for document in documents.values()
     )
+    presentation = ReactiveWorkbook()
+    snapshot = asyncio.run(presentation.load_document_async(documents["live-presentations.workbook.py"]))
+    assert not [cell["id"] for cell in snapshot.cells if cell["error"]]
+    assert result(snapshot, "B3")["value"] == 240
+    assert result(snapshot, "B4")["value"] == 80
+    assert "€240" in result(snapshot, "F1")["display"]
+    presentation.close()
+
     commands = ReactiveWorkbook()
     command_snapshot = asyncio.run(commands.load_document_async(documents["model-actions.workbook.py"]))
     assert result(command_snapshot, "A1")["value"] == 1
@@ -2242,7 +2251,7 @@ def test_examples_keep_their_code_in_cells():
     examples = Path(__file__).parents[2] / "examples"
     for path in [*sorted((examples / "education").glob("*.workbook.py")), *(examples / name for name in (
         "features/plotly-dashboard.workbook.py", "trip-planner-app.workbook.py", "features/anywidget-demo.workbook.py",
-        "welcome.workbook.py", "budget.workbook.py", "signal-lab.workbook.py", "model-fit.workbook.py",
+        "welcome.workbook.py", "budget.workbook.py", "live-presentations.workbook.py", "signal-lab.workbook.py", "model-fit.workbook.py",
         "wave-laboratory.workbook.py", "vectors.workbook.py", "binary-search.workbook.py", "calorie-coach.workbook.py",
         "project-planner.workbook.py",
     ))]:

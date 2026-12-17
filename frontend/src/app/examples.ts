@@ -22,6 +22,7 @@ export interface ExampleWorkbook {
 export const EXAMPLES: readonly ExampleWorkbook[] = [
   { file: 'welcome.workbook.py', title: 'Welcome to Reaktiv Workbook', description: 'The ideas in five short notes: cells, reactivity, widgets, actions and the Python file.', level: 'start' },
   { file: 'docs/guide.workbook.py', title: 'Guide: charts, HTML, widgets', description: 'How to show results: tables, charts, HTML cells, controls, and your own widgets.', level: 'start' },
+  { file: 'live-presentations.workbook.py', title: 'Live presentations', description: 'Choose Present to run a planetarium show with live ticket pricing, six layouts and speaker notes.', level: 'start' },
   { file: 'budget.workbook.py', title: 'Monthly budget', description: 'Sliders, a spending chart and a savings goal that follow every change.', level: 'simple' },
   { file: 'trip-planner-app.workbook.py', title: 'Trip planner', description: 'A small app made of list, choice, date, and button widgets.', level: 'simple' },
   { file: 'model-fit.workbook.py', title: 'Model fitting', description: 'Polynomial degree, noise and samples: watch underfitting and overfitting happen.', level: 'useful' },
