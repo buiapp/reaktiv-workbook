@@ -1,0 +1,67 @@
+<dialog #dialog aria-label="Presentation" (close)="exited.emit()" (keydown)="key($event)">
+  <div #stage class="stage" tabindex="-1" (fullscreenchange)="updateFullscreen()">
+    @for (page of [current()]; track page) {
+      <article
+        [attr.data-layout]="layout()"
+        [attr.data-theme]="theme()"
+        aria-label="Slide"
+        tabindex="0"
+      >
+        <app-prosekit-block-editor
+          class="note-document"
+          [source]="slide().source"
+          [documentKey]="cellId()"
+          [renderer]="renderer()"
+          [values]="values()"
+          [evaluatedSource]="evaluatedSource()"
+          [widgetActivity]="widgetActivity()"
+          [readOnly]="true"
+          [interactive]="interactive()"
+        />
+      </article>
+    }
+    @if (showNotes()) {
+      <aside><strong>Speaker notes</strong>{{ slide().notes }}</aside>
+    }
+    <footer>
+      <button (click)="go(current() - 1)" [disabled]="current() === 0" aria-label="Previous slide">
+        ←
+      </button>
+      <span aria-live="polite">{{ current() + 1 }} / {{ slides().length }}</span>
+      <button
+        (click)="go(current() + 1)"
+        [disabled]="current() + 1 === slides().length"
+        aria-label="Next slide"
+      >
+        →
+      </button>
+      <select
+        aria-label="Slide layout"
+        [value]="layout()"
+        (change)="chooseLayout($any($event.target).value)"
+      >
+        @for (name of layouts; track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+      <select
+        aria-label="Presentation theme"
+        [value]="theme()"
+        (change)="theme.set($any($event.target).value)"
+      >
+        @for (name of themes; track name) {
+          <option [value]="name">{{ name }}</option>
+        }
+      </select>
+      @if (slide().notes) {
+        <button [attr.aria-pressed]="showNotes()" (click)="showNotes.set(!showNotes())">
+          Speaker notes
+        </button>
+      }
+      @if (canFullscreen) {
+        <button (click)="toggleFullscreen()">{{ fullscreen() ? 'Windowed' : 'Fullscreen' }}</button>
+      }
+      <button (click)="close()">Exit</button>
+    </footer>
+  </div>
+</dialog>

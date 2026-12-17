@@ -1,6 +1,7 @@
 import type { ResolvedCellWidget } from './sheet.types';
 import { actionWidgetState, refusedInputState, type InputRefusal, type WidgetActionRequest, type WidgetActionFeedback } from './widget-action';
 import { isWidgetDebounce, widgetBlocked } from './widget-config';
+import { Presenter } from './notes/presenter';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -77,7 +78,7 @@ export interface MarkdownWidgetChange {
 
 @Component({
   selector: 'app-markdown-cell-editor',
-  imports: [CommonModule, ProseKitBlockEditorComponent, PythonEditorComponent, UiIconComponent, ZoomControlComponent],
+  imports: [Presenter, CommonModule, ProseKitBlockEditorComponent, PythonEditorComponent, UiIconComponent, ZoomControlComponent],
   template: `
     <section class="note-editor" aria-label="Markdown note editor">
       <header class="note-toolbar view-header">
@@ -86,6 +87,7 @@ export interface MarkdownWidgetChange {
           <span class="eyebrow">{{ cellId }}</span>
         </div>
         <div class="toolbar-actions">
+          <button type="button" class="present-note" (click)="presenting.set(true)">Present</button>
           @if (!interactive) {
             <span class="read-only-pill" title="Start the workbook to edit">Read-only</span>
           }
@@ -195,6 +197,17 @@ export interface MarkdownWidgetChange {
         </div>
       </header>
 
+      @if (presenting()) {
+        @defer (on immediate) {
+          <app-presenter [cellId]="cellId" [source]="source" [renderer]="slideRenderer"
+            [values]="values" [interactive]="interactive" [evaluatedSource]="evaluatedSource"
+            [widgetActivity]="widgetActivity" (exited)="presenting.set(false)" />
+        } @loading {
+          <p>Preparing slides…</p>
+        } @error {
+          <button (click)="presenting.set(false)">Could not load slides. Return to note</button>
+        }
+      }
       @if (showSource) {
         <div class="raw-source" [style.zoom]="zoom">
           <app-python-editor
@@ -215,7 +228,7 @@ export interface MarkdownWidgetChange {
         <div class="note-column">
         <div class="note-page" #page [style.zoom]="zoom" [style.--note-zoom]="zoom">
           <app-prosekit-block-editor
-            class="note-document"
+            class="note-document" [class.reading]="readOnly"
             [source]="source"
             [documentKey]="cellId"
             [values]="values"
@@ -264,6 +277,9 @@ export interface MarkdownWidgetChange {
     select,
     textarea {
       font: inherit;
+    }
+    :host ::ng-deep .note-document.reading .ProseMirror > .code-block-node[data-language="slide"] {
+      display: none;
     }
     .note-editor {
       min-height: 100%;
@@ -653,6 +669,7 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
   @ViewChild(ProseKitBlockEditorComponent)
   private prosekitEditor?: ProseKitBlockEditorComponent;
 
+  protected readonly presenting = signal(false);
   protected readonly copied = signal(false);
   protected readonly imageError = signal<string | null>(null);
   protected readonly insertMenuOpen = signal(false);
@@ -803,6 +820,9 @@ export class MarkdownCellEditorComponent implements OnChanges, OnDestroy {
       });
     },
   };
+
+  // Keep the underlying editor mounted with its own selection and undo history.
+  protected readonly slideRenderer: NoteNodeRenderer = { ...this.renderer, editable: () => false };
 
   protected get widgetActivity():string {return JSON.stringify([this.runningAction,this.runningActions,this.cancellingActions,this.actionBusy,this.actionFeedback,this.inputRefusal]);}
 

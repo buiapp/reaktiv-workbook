@@ -37,6 +37,63 @@ The **View / Edit** switch in the top bar (Ctrl/Cmd+Shift+E) applies to the whol
 workbook. In View mode the text is locked, but controls, charts and links keep working.
 Workbooks you open start in View mode; new ones in Edit mode.
 
+## Present a note
+
+Open a note and choose **Present**. Try the Monthly budget example and move
+Housing on the second slide. With the kernel running, controls change the
+actual workbook, so your changes are still there when you leave the presentation.
+
+- Use **←** and **→** or Page Up and Page Down to move between slides.
+  Home and End jump to the first and last slide. Controls keep their own keys.
+- Choose **Fullscreen** to hide the browser frame where supported.
+  **Exit** returns to the note. Escape may leave fullscreen first.
+- Scroll a long slide to see the rest of its content.
+
+Each level-one or level-two heading starts a slide. To choose the breaks
+yourself, insert horizontal separators between slides. Once the note has a
+separator, only separators start new slides. In Source, put a blank line
+above and below each `---` so Markdown treats it as a separator.
+
+### Choose a layout and add speaker notes
+
+The layout selector changes the current slide. The theme selector changes
+the whole presentation. These choices last until you exit. To keep them,
+add a fenced `slide` block at the end of a slide in Source.
+
+````markdown
+# Monthly budget
+
+```slide
+theme: graphite
+layout: title
+Ask everyone to suggest a rent increase.
+```
+
+---
+
+## Where the money goes
+
+[Housing: {{ housing }}](#sheet-input:housing)
+
+{{ spending_chart }}
+
+```slide
+layout: split
+Move Housing and compare the totals.
+```
+````
+
+Choose **paper**, **graphite** or **ocean** for the theme. Use **default**
+for ordinary text, **title** for an opening, **statement** for a large
+number, or **full** for a chart with minimal margins. **Split** places
+successive blocks side by side below the heading. **Dashboard** gives each
+block a card. Both stack on narrow screens.
+
+Other lines in the block become plain-text speaker notes. **Speaker notes**
+reveals them **on the same screen as the slide**. They hide again when
+you change slides. The block is hidden in reading mode but visible when
+editing and may appear in exports. Keep confidential information out of it.
+
 ## Images
 
 Paste, drop or upload images (**Image…** or `/image`). They are shrunk and stored as

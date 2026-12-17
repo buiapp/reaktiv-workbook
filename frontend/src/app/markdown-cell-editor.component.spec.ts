@@ -50,6 +50,58 @@ const plotValue: MarkdownInterpolationValue = {
 };
 
 describe('Note page editor', () => {
+  it('presents live controls without editing the note or taking slider keys', async () => {
+    const source =
+      '# First\n\n## Budget\n\n[Amount](#sheet-input:amount?type=range&min=0&max=100)\n\n{{ amount }}\n\n```slide\nAsk the team\n```';
+    const value = {
+      reference: 'amount',
+      cellId: 'A1',
+      display: '40',
+      value: 40,
+      error: null,
+      editable: true,
+      widget: { type: 'range' as const },
+    };
+    const { fixture, emitted, page } = await mountNote(source, [value]);
+    const host = fixture.nativeElement as HTMLElement;
+    const change = vi.fn();
+    fixture.componentInstance.widgetChange.subscribe(change);
+    host.querySelector<HTMLButtonElement>('.present-note')!.click();
+    fixture.detectChanges();
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(host.querySelector('dialog h1')?.textContent).toBe('First');
+      },
+      { timeout: 5000 },
+    );
+    const dialog = host.querySelector('dialog')!;
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(dialog.querySelector('input[type=range]')).toBeTruthy());
+    const slider = dialog.querySelector<HTMLInputElement>('input[type=range]')!;
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    slider.value = '60';
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(change).toHaveBeenCalledWith({ cellId: 'A1', source: '60' });
+    fixture.componentRef.setInput('values', [{ ...value, display: '60', value: 60 }]);
+    fixture.detectChanges();
+    expect(dialog.querySelector('article')?.textContent).toContain('60');
+    expect(dialog.textContent).not.toContain('Ask the team');
+    expect(dialog.querySelector('.ProseMirror')?.getAttribute('contenteditable')).toBe('false');
+    dialog.querySelector<HTMLButtonElement>('button[aria-pressed]')!.click();
+    fixture.detectChanges();
+    expect(dialog.querySelector('aside')?.textContent).toContain('Ask the team');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.querySelector('aside')).toBeNull();
+    dialog.dispatchEvent(new Event('close'));
+    fixture.detectChanges();
+    expect(host.querySelector('dialog')).toBeNull();
+    expect(page.isConnected).toBe(true);
+    expect(emitted).toEqual([]);
+  });
+
   it('shows the whole note as one editable page', async () => {
     const { page } = await mountNote('# Note\n\nFirst paragraph\n\n- one\n- two\n');
     expect(page.getAttribute('contenteditable')).toBe('true');
