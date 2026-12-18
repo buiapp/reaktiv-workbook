@@ -86,8 +86,9 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
         transition: fade
         animate: 2 slide-up after
         layout: title
-        Ask for a show of hands. Would you book a 120-seat dome for €1,200?
-        Use the right arrow to advance. Try Fullscreen and switch themes in the toolbar.
+        notes:
+        **Ask for a show of hands.** Would you book a 120-seat dome for €1,200?
+        Use the right arrow to advance. Try Fullscreen and switch themes in Slide settings.
         ```
 
         ---
@@ -105,7 +106,15 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
         ```slide
         layout: split
         transition: slide
-        Try 70 tickets at €18. Ask the audience to predict the result.
+        reactive: auto
+        duration: 650
+        notes:
+        **Try a different offer**
+
+        - Set sales to **70 tickets** at €18.
+        - Ask for a prediction, then raise the price to **€21**.
+        - Watch the break-even point change.
+
         Click the slide background after using a slider so the arrow keys change slides again.
         ```
 
@@ -123,6 +132,7 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: dashboard
+        reactive: highlight
         transition: wipe
         duration: 500
         animate: 3 fade-in click
@@ -150,8 +160,12 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         {{ self.profit_curve() }}
 
+        [Tickets sold: {{ self.tickets() }}](#sheet-input:tickets)
+
         ```slide
         layout: full
+        reactive: auto
+        duration: 450
         background: paper
         transition: push
         Hover along the line. The dotted line is zero profit. Can the two lines meet before the room fills?
@@ -169,6 +183,8 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: default
+        reactive: auto
+        duration: 650
         transition: none
         animate: 4 appear click
         Try €12 to make even a sellout unprofitable. Then try €21 with 70 guests.
@@ -204,7 +220,7 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         theme: ocean
-        This note uses Ocean. Try the theme picker and switch to Paper or Graphite.
+        This note uses Ocean. Open Slide settings and switch to Paper or Graphite.
         ```
 
         ## Navigate the deck
@@ -222,7 +238,10 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
         Open **Speaker notes** below. Anyone watching your screen can see them too.
 
         ```slide
-        Reset to 96 tickets here and €18 on the next slide.
+        reactive: auto
+        duration: 600
+        notes:
+        Reset to **96 tickets** here and €18 on the next slide.
         Notice how this panel closes when you advance.
         ```
 
@@ -230,9 +249,9 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         [Ticket price (€): {{ self.price() }}](#sheet-input:price)
 
-        Try a layout and theme in the toolbar. Those choices last for this session.
+        Use the gear to try a layout and theme. Those choices last for this session.
 
-        To save your design, exit and open **One night under the stars** in Edit → Source. Look for the horizontal rules and the slide blocks."""
+        To save your design, exit and open **One night under the stars** in **Edit → Slides**. Pick **Theme** to change the colors or **Animate** to make numbers count as you drag the slider."""
 
     venue = cell("A3", field(1200), label="venue")
 

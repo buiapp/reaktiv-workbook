@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 export type UiIconName =
+  | 'palette'
+  | 'motion'
+  | 'close'
   | 'equal'
   | 'minus'
   | 'input-signal'
@@ -70,6 +73,12 @@ export type UiIconName =
       aria-hidden="true"
     >
       @switch (name) {
+        @case ('palette') {
+          <path d="M12 3a9 9 0 1 0 0 18c2 0 3-2 2-3.5S13 14 16 14h2c5 0 4-11-6-11Z" />
+          <path d="M7 12h.2M9 8h.2M14 7h.2M17 10h.2" stroke-width="2.8" />
+        }
+        @case ('motion') { <path d="M3 7h5M2 12h6M4 17h4M12 5l10 7-10 7Z"/> }
+        @case ('close') { <path d="m6 6 12 12M6 18 18 6"/> }
         @case ('pin') { <path d="M8 3h8M9 3v6l-3 4v2h12v-2l-3-4V3M12 15v6" /> }
         @case ('equal') { <path d="M4 8h16M4 16h16" /> }
         @case ('minus') { <path d="M4 12h16" /> }

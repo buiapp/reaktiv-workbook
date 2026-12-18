@@ -104,3 +104,20 @@ describe('Theme and motion metadata', () => {
     expect(deck.slides[0].animations).toBeUndefined();
   });
 });
+
+it('preserves reactive settings and formatted private cues without adding them to the audience', () => {
+  const text =
+    '## Offer\n\n```slide\nreactive: auto\nduration: 650\nnotes:\n**Try this**\n\n- reactive: fade\n- Change price\n```';
+  const deck = editableDeck(text);
+  expect(deck.slides[0].reactive).toBe('auto');
+  const rendered = presentation(deckMarkdown(deck));
+  expect(rendered.slides[0]).toMatchObject({
+    source: '## Offer',
+    duration: 650,
+    reactive: 'auto',
+    notes: '**Try this**\n\n- reactive: fade\n- Change price',
+  });
+  const unknown = presentation(text.replace('reactive: auto', 'reactive: invalid'));
+  expect(unknown.slides[0].reactive).toBeUndefined();
+  expect(unknown.slides[0].notes).toContain('reactive: invalid');
+});

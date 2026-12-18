@@ -145,6 +145,7 @@ export function deckMarkdown({ slides, theme, definitions, custom }: Deck): stri
             .replaceAll('!', '\\u0021'),
       );
     }
+    if (slide.reactive) settings.push('reactive: ' + slide.reactive);
     if (slide.transition) settings.push('transition: ' + slide.transition);
     if (slide.duration !== undefined) settings.push('duration: ' + slide.duration);
     if (slide.easing) settings.push('easing: ' + slide.easing);

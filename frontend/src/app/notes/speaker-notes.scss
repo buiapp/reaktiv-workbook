@@ -1,0 +1,119 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+details {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 9px;
+  overflow: hidden;
+}
+summary {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 650;
+}
+summary span {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 8px;
+  border-block: 1px solid var(--line);
+  background: var(--panel);
+}
+button {
+  min-width: 29px;
+  min-height: 28px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover,
+button[aria-pressed='true'] {
+  border-color: var(--line-strong);
+  background: var(--paper);
+}
+.mode {
+  margin-left: auto;
+}
+.bold {
+  font-weight: 850;
+}
+.italic {
+  font:
+    italic 700 16px Georgia,
+    serif;
+}
+.code {
+  font-family: monospace;
+}
+app-python-editor {
+  height: 145px;
+}
+.editor,
+app-speaker-cues {
+  max-height: 32vh;
+  overflow: auto;
+  font-size: 14px;
+}
+app-speaker-cues {
+  padding: 12px;
+}
+:host(.cue-body),
+.editor {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.editor.ProseMirror {
+  white-space: pre-wrap;
+  padding: 12px;
+  min-height: 94px;
+  outline: none;
+}
+.editor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--purple);
+}
+.editor ::ng-deep [data-placeholder]::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+:host(.cue-body) ::ng-deep,
+.editor ::ng-deep {
+  :is(p, ul, ol, blockquote, pre) {
+    margin: 0.4em 0;
+  }
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-size: 1.2em;
+    margin: 0.6em 0 0.25em;
+  }
+  :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+  blockquote {
+    padding-left: 0.75em;
+    border-left: 3px solid currentColor;
+  }
+  pre {
+    white-space: pre-wrap;
+  }
+  :first-child {
+    margin-top: 0;
+  }
+  :last-child {
+    margin-bottom: 0;
+  }
+}

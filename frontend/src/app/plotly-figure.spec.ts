@@ -70,6 +70,31 @@ describe('chart render scheduling', () => {
     expect(plotting.newPlot).toHaveBeenCalledTimes(1);
   });
 
+  it('tweens only compatible live updates on opted-in slides', async () => {
+    const slide = document.createElement('article');
+    slide.dataset['theme'] = 'custom';
+    slide.dataset['slidePlotDuration'] = '450';
+    chart.setAttribute('data-spec', spec(1));
+    slide.append(chart);
+    document.body.append(slide);
+    try {
+      await vi.waitFor(() => expect(plotting.newPlot).toHaveBeenCalledOnce());
+      expect(plotting.newPlot.mock.calls[0][2].transition).toBeUndefined();
+      chart.setAttribute('data-spec', spec(2));
+      await vi.waitFor(() => expect(plotting.react).toHaveBeenCalledOnce());
+      expect(plotting.react.mock.calls[0][2].transition.duration).toBe(450);
+      chart.setAttribute('data-spec', btoa(JSON.stringify({ data: [{ type: 'bar', x: [3] }] })));
+      await vi.waitFor(() => expect(plotting.react).toHaveBeenCalledTimes(2));
+      expect(plotting.react.mock.calls[1][2].transition).toBeUndefined();
+      delete slide.dataset['slidePlotDuration'];
+      chart.setAttribute('data-spec', btoa(JSON.stringify({ data: [{ type: 'bar', x: [4] }] })));
+      await vi.waitFor(() => expect(plotting.react).toHaveBeenCalledTimes(3));
+      expect(plotting.react.mock.calls[2][2].transition).toBeUndefined();
+    } finally {
+      slide.remove();
+    }
+  });
+
   it('updates automatic trace colors when a slide theme changes', async () => {
     const slide = document.createElement('article');
     slide.dataset['theme'] = 'custom';

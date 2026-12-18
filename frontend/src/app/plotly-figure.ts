@@ -147,7 +147,23 @@ function slideColors(palette?: string) {
   return palette ? { colorway: palette.split(',') } : {};
 }
 
+// Plotly can tween matching Cartesian SVG traces. Keep only the shape, never old points.
+function transitionShape(data: unknown[]): string | null {
+  if (!data.length) return null;
+  const shape: unknown[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== 'object') return null;
+    const { type = 'scatter', mode, orientation, xaxis, yaxis, x, y } = item as Record<string, unknown>;
+    if (type !== 'scatter' && type !== 'bar') return null;
+    if ((x !== undefined && !Array.isArray(x)) || (y !== undefined && !Array.isArray(y))) return null;
+    if (!x?.length && !y?.length) return null;
+    shape.push([type, mode, orientation, xaxis, yaxis, x?.length, y?.length]);
+  }
+  return JSON.stringify(shape);
+}
+
 class PlotlyFigureElement extends HTMLElement {
+  private renderedShape: string | null = null;
   private slide: HTMLElement | null = null;
   private paletteObserver?: MutationObserver;
   private renderedPalette?: string;
@@ -388,6 +404,12 @@ class PlotlyFigureElement extends HTMLElement {
     // No WebGL in this web view: draw WebGL traces with SVG rather than show Plotly's
     // "WebGL is not supported" notice instead of the chart.
     const data = canUseWebGL() ? (spec.data ?? []) : withoutWebGL(spec.data ?? []).data;
+    const duration = Number(this.slide?.dataset['slidePlotDuration']);
+    const shape = this.slide && !resampleMeta(spec.layout) ? transitionShape(data) : null;
+    if (duration > 0 && Number.isFinite(duration) && this.rendered && encoded !== this.rendered &&
+        palette === this.renderedPalette && shape && shape === this.renderedShape) {
+      layout['transition'] = { duration, easing: 'cubic-in-out' };
+    }
     if (this.rendered === '') await module.newPlot(this, data, layout, config);
     else await module.react(this, data, layout, config);
     if (!this.isConnected || generation !== this.generation) {
@@ -405,6 +427,7 @@ class PlotlyFigureElement extends HTMLElement {
       }
     }
     correctPlotlyPointerScale(this);
+    this.renderedShape = shape;
     this.rendered = encoded;
     this.renderedPalette = palette;
     this.fittedWidth = typeof layout['width'] === 'number' ? layout['width'] : 0;

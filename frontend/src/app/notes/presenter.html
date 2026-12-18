@@ -1,8 +1,15 @@
 <dialog #dialog aria-label="Presentation" (close)="exited.emit()" (keydown)="key($event)">
   <div #stage class="stage" tabindex="-1" (fullscreenchange)="updateFullscreen()">
-    <div class="viewport" [class.framed]="!!custom()" [class.compact]="custom()?.aspect === '4:3'">
+    <div
+      (pointerdown)="settings.open = false"
+      class="viewport"
+      [class.framed]="!!custom()"
+      [class.compact]="custom()?.aspect === '4:3'"
+    >
       @for (page of [current()]; track page + ':' + !!frozen()) {
         <article
+          [slideReactive]="frozen() ? 'off' : (slide().reactive ?? 'off')"
+          [reactiveDuration]="slide().duration ?? 350"
           [slideTheme]="slide().background ? undefined : custom()"
           [attr.data-layout]="layout()"
           [attr.data-theme]="slide().background ?? theme()"
@@ -27,7 +34,10 @@
       }
     </div>
     @if (showNotes()) {
-      <aside><strong>Speaker notes</strong>{{ slide().notes }}</aside>
+      <aside>
+        <strong>Speaker notes · visible to the audience</strong
+        ><app-speaker-cues [notes]="slide().notes" />
+      </aside>
     }
     @if (exporting(); as page) {
       <div class="capture" inert aria-hidden="true">
@@ -77,37 +87,73 @@
       >
         →
       </button>
-      <select
-        aria-label="Slide layout"
-        [value]="layout()"
-        (change)="chooseLayout($any($event.target).value)"
+      <i></i>
+      <details
+        class="settings"
+        #settings
+        (keydown.escape)="settings.open = false; $event.preventDefault()"
       >
-        @for (name of layouts; track name) {
-          <option [selected]="name === layout()" [value]="name">{{ name }}</option>
-        }
-      </select>
-      <select
-        aria-label="Presentation theme"
-        [value]="theme()"
-        (change)="theme.set($any($event.target).value)"
-      >
-        @if (savedTheme(); as customTheme) {
-          <option value="custom" [selected]="theme() === 'custom'">{{ customTheme.name }}</option>
-        }
-        @for (name of themes; track name) {
-          <option [selected]="name === theme()" [value]="name">{{ name }}</option>
-        }
-      </select>
+        <summary title="Slide settings" aria-label="Slide settings">
+          <app-ui-icon name="settings" />
+        </summary>
+        <div>
+          <label
+            >Layout<select
+              aria-label="Slide layout"
+              [value]="layout()"
+              (change)="chooseLayout($any($event.target).value)"
+            >
+              @for (name of layouts; track name) {
+                <option [selected]="name === layout()" [value]="name">{{ name }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Theme<select
+              aria-label="Presentation theme"
+              [value]="theme()"
+              (change)="theme.set($any($event.target).value)"
+            >
+              @if (savedTheme(); as customTheme) {
+                <option value="custom" [selected]="theme() === 'custom'">
+                  {{ customTheme.name }}
+                </option>
+              }
+              @for (name of themes; track name) {
+                <option [selected]="name === theme()" [value]="name">{{ name }}</option>
+              }
+            </select></label
+          >
+        </div>
+      </details>
       @if (slide().notes && !speaker()) {
-        <button [attr.aria-pressed]="showNotes()" (click)="showNotes.set(!showNotes())">
-          Speaker notes
+        <button
+          title="Show notes on the audience screen"
+          aria-label="Speaker notes"
+          [attr.aria-pressed]="showNotes()"
+          (click)="showNotes.set(!showNotes())"
+        >
+          <app-ui-icon name="note" /> <span>Speaker notes</span>
         </button>
       }
-      <button (click)="openSpeaker()">
-        {{ speaker() ? 'Focus presenter' : 'Presenter view' }}
+      <button
+        title="Open private presenter view"
+        [attr.aria-label]="speaker() ? 'Focus presenter' : 'Presenter view'"
+        (click)="openSpeaker()"
+      >
+        <app-ui-icon name="window" /><span>
+          {{ speaker() ? 'Focus presenter' : 'Presenter view' }}</span
+        >
       </button>
-      <button [class.frozen]="!!frozen()" (click)="toggleFreeze()">
-        {{ frozen() ? 'Frozen · Resume live' : 'Freeze results' }}
+      <button
+        [attr.aria-label]="frozen() ? 'Resume live' : 'Freeze results'"
+        [title]="frozen() ? 'Resume live' : 'Freeze results'"
+        [class.frozen]="!!frozen()"
+        (click)="toggleFreeze()"
+      >
+        <app-ui-icon [name]="frozen() ? 'play' : 'pin'" /><span>{{
+          frozen() ? 'Frozen · Resume live' : 'Freeze results'
+        }}</span>
       </button>
       @if (progress()) {
         <span role="status">{{ progress() }}</span>
@@ -123,9 +169,15 @@
         </select>
       }
       @if (canFullscreen) {
-        <button (click)="toggleFullscreen()">{{ fullscreen() ? 'Windowed' : 'Fullscreen' }}</button>
+        <button
+          (click)="toggleFullscreen()"
+          [attr.aria-label]="fullscreen() ? 'Windowed' : 'Fullscreen'"
+          [title]="fullscreen() ? 'Windowed' : 'Fullscreen'"
+        >
+          <app-ui-icon [name]="fullscreen() ? 'collapse' : 'expand'" />
+        </button>
       }
-      <button (click)="close()">Exit</button>
+      <button (click)="close()" title="Exit presentation"><app-ui-icon name="close" />Exit</button>
     </footer>
   </div>
 </dialog>

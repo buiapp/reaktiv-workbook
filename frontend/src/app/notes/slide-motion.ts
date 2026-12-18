@@ -14,7 +14,9 @@ export interface Cue {
   effect: (typeof effects)[number];
   trigger: (typeof triggers)[number];
 }
+export const reactiveModes = ['off', 'auto', 'count', 'highlight', 'direction', 'fade'] as const;
 export interface Motion {
+  reactive?: (typeof reactiveModes)[number];
   transition?: (typeof transitions)[number];
   duration?: number;
   easing?: (typeof easings)[number];
@@ -40,9 +42,11 @@ export function readMotion(line: string, slide: Motion): boolean {
     return true;
   }
   if (effect) return false;
+  const reactive = reactiveModes.find((x) => x === value);
   const transition = transitions.find((x) => x === value);
   const easing = easings.find((x) => x === value);
-  if (key === 'transition:' && transition) slide.transition = transition;
+  if (key === 'reactive:' && reactive) slide.reactive = reactive;
+  else if (key === 'transition:' && transition) slide.transition = transition;
   else if (key === 'easing:' && easing) slide.easing = easing;
   else if (key === 'duration:' && /^\d{1,4}$/.test(value) && Number(value) <= 5000)
     slide.duration = Number(value);

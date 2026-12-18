@@ -553,6 +553,8 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
 
         ```slide
         layout: split
+        reactive: auto
+        duration: 650
         This control changes the same loan as the one in chapter 2.
         ```
 
@@ -571,9 +573,9 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
 
         ## Design your own slides
 
-        Choose **Edit → Slides → Customize theme** to set your colors, fonts and logo.
+        Choose **Edit → Slides → Theme** to set your colors, fonts and logo.
 
-        In **Animations**, choose a block to reveal. Press **→** now to try it.
+        Choose **Animate → Live updates** for changing results. Under **Block sequence**, choose a block to reveal. Press **→** now to try it.
 
         **The payment is still live.** It is €{{ self.payment() }} per month.
 

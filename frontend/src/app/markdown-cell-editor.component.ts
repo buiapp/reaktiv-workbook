@@ -89,10 +89,10 @@ export interface MarkdownWidgetChange {
           <span class="eyebrow">{{ cellId }}</span>
         </div>
         <div class="toolbar-actions">
-          <button type="button" class="present-note" (click)="presentFrom(0)">Present</button>
+          <button type="button" class="present-note" (click)="presentFrom(0)"><app-ui-icon name="play" />Present</button>
           @if (!readOnly && !showSource) {
             <button type="button" class="slides-toggle" [class.active]="designing()"
-              [attr.aria-pressed]="designing()" (click)="designing.set(!designing())">Slides</button>
+              [attr.aria-pressed]="designing()" (click)="designing.set(!designing())"><app-ui-icon name="grid" />Slides</button>
           }
           @if (!interactive) {
             <span class="read-only-pill" title="Start the workbook to edit">Read-only</span>

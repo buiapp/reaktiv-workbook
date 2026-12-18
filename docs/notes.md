@@ -59,7 +59,8 @@ above and below each `---` so Markdown treats it as a separator.
 Choose **Presenter view** in the presentation toolbar. Allow pop-ups if
 prompted. Move the new window to your own screen and share only the original
 slide window. The presenter sees the current title, speaker notes, the next
-title and a timer. **Reset timer** starts the clock again.
+title and a timer. **Reset timer** starts the clock again. Use **A−** and **A+** to resize
+your formatted cues.
 
 Navigate with the arrow keys in either window. Closing the presenter window
 keeps the slides open. Exiting the presentation closes both views. Without
@@ -82,7 +83,7 @@ Both downloads include the entire deck, even if you started in the middle.
 They use the current layouts and theme, with the frozen results if active,
 or a single set of results taken when you start the export.
 
-Each page contains a static widescreen image. Speaker notes and presentation
+Each page contains a static image in the deck’s aspect ratio. Speaker notes and presentation
 controls are excluded. Charts and workbook controls appear as pictures.
 Sandboxed anywidgets show a placeholder in frozen and exported slides.
 Check external images and long slides before sharing. For an interactive
@@ -93,16 +94,20 @@ version, share the workbook itself.
 With the kernel running, choose **Edit** in Notes, then **Slides**. If
 Source is active, turn it off first. Try the **Live presentations** example.
 
-- Pick a thumbnail to edit that slide. Drag thumbnails into order or use
-  the up and down buttons. **New slide** and **Duplicate** insert after
-  the selection. Duplicates still read the same workbook cells.
-- Click the slide to write. Type `/` for blocks or use **Value or chart**,
-  **Widget**, **Image** and **Link** to insert content at the cursor.
-- **Theme** applies to the whole deck. **Background** overrides it for
-  one slide. For a **Split** layout, choose equal columns or give the left
-  or right side twice the space.
-- Write cues under **Speaker notes**. Choose **Present from here** to
-  rehearse the selected slide, or **Present** to start at the beginning.
+- Pick a thumbnail to edit that slide. Drag thumbnails to reorder them.
+  Right-click a thumbnail or choose **…** beside the slide number to
+  duplicate, move, present or delete a slide.
+- Click the slide to write. Type `/` or use the icons above the slide to
+  add a paragraph, a value or chart, a widget, an image or a link.
+- Open **Layout** to choose a layout by its preview. For **Split**, choose
+  equal columns or give one side twice the space. **Slide background**
+  overrides the deck theme on this slide.
+- Expand **Speaker notes** below the slide. Use the formatting bar for
+  headings, emphasis, lists and inline code, or switch to **Markdown**.
+  Links and images appear as text. Cues are saved with the workbook.
+  Anyone with the source can read them.
+- Choose **Preview** to rehearse from here or **Present** to start at
+  the beginning. During the talk, use the gear for layout and theme.
 - Toggle **Slides** off to return to the note, or open **Source** to see
   the Markdown. Save the workbook as usual.
 
@@ -112,22 +117,45 @@ inside a slide then keeps them together. Use **New slide** for a new page.
 
 ### Make a theme
 
-In **Edit → Slides**, choose **Customize theme**. Name your theme and set
+In **Edit → Slides**, choose **Theme**. Name your theme and set
 its colors, heading and body fonts, type size and padding. Choose 16:9
 or 4:3, add a gradient or backdrop, and put a logo and footer on the slides.
 Chart colors apply to automatic Plotly series colors. A color you picked
 for a specific trace in Python still wins.
 
 Each note keeps one custom theme. Switch the **Theme** menu to a built-in
-preset and back to compare. Set a slide's **Background** to **From theme**
+preset and back to compare. Set a slide's **Background** to **From deck theme**
 to include it in the design. Save the workbook to share the deck, including
-its images. **Save to browser** adds a reusable copy to **My themes**.
+its images. Under **My themes & files**, **Save to browser** adds a reusable copy to **My themes**.
 Use **Export JSON** and **Import JSON** to move a theme with its images
 between browsers.
 
+### Animate live results
+
+In the **Live presentations** example, preview slide 2 and change the
+ticket price from €18 to €21. Watch the break-even point fall from 80 to
+67 tickets. On the chart slide, change ticket sales to move the orange dot.
+
+Choose **Animate → Live updates** in the designer. **Automatic** counts
+between numbers, marks increases in green and decreases in red, fades
+changed text and transitions compatible Plotly scatter and bar charts.
+The charts need matching traces and point counts. Other charts update
+immediately. Choose **Count up**, **Highlight**, **Rise / fall** or **Fade**
+for a single effect, or **Off** to return to instant updates.
+
+**Duration** controls live effects, transitions and block animations.
+**Apply settings to all slides** copies timing, transition and live updates.
+Each slide keeps its own block sequence. In Source, put `reactive: auto`
+inside a slide block. Other choices are `count`, `highlight`, `direction`,
+`fade` and `off` (the default).
+
+Only live presentation playback animates results. Calculations run
+immediately. Reduced motion skips effects, and freezing or exporting
+uses the actual results even during a count.
+
 ### Reveal an answer in stages
 
-Choose **Animations**. A transition plays as the slide opens. Choose
+Choose **Animate**. A transition plays as the slide opens. Choose
 **Animate a block** to reveal a heading, paragraph, list, chart or control.
 Use the arrows beside an effect to change the order. **Preview animation**
 opens the presentation at this slide. Escape returns to the designer.

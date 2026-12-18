@@ -1,5 +1,5 @@
 import { SlideThemeEditor, SlideThemeStyle, type SlideTheme } from './slide-theme';
-import { effects, triggers, transitions, easings, type Cue } from './slide-motion';
+import { reactiveModes, effects, triggers, transitions, easings, type Cue } from './slide-motion';
 import {
   afterRenderEffect,
   ElementRef,
@@ -15,7 +15,9 @@ import type { MarkdownInterpolationValue } from '../markdown-cell-editor.compone
 import type { NoteNodeRenderer } from '../note-live-views';
 import type { NoteLinkTarget } from '../note-links';
 import { ProseKitBlockEditorComponent } from '../prosekit-block-editor.component';
-import { PythonEditorComponent } from '../python-editor.component';
+import { SpeakerNotes } from './speaker-notes';
+import { UiIconComponent } from '../ui-icon.component';
+import { KeepInViewDirective } from '../keep-in-view';
 import {
   columns,
   slideBlocks,
@@ -29,7 +31,14 @@ import {
 
 @Component({
   selector: 'app-slide-designer',
-  imports: [SlideThemeEditor, SlideThemeStyle, ProseKitBlockEditorComponent, PythonEditorComponent],
+  imports: [
+    SlideThemeEditor,
+    SlideThemeStyle,
+    ProseKitBlockEditorComponent,
+    SpeakerNotes,
+    UiIconComponent,
+    KeepInViewDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './slide-designer.html',
   styleUrl: './slide-designer.scss',
@@ -61,6 +70,7 @@ export class SlideDesigner {
   private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail');
 
   constructor() {
+    afterRenderEffect(() => this.menuBox()?.nativeElement.focus({ preventScroll: true }));
     afterRenderEffect(() => {
       const rail = this.rail().nativeElement;
       const item = rail.children.item(this.index());
@@ -100,14 +110,69 @@ export class SlideDesigner {
 
   protected select(index: number) {
     this.deleting.set(false);
+    this.applied.set(false);
+    this.menu.set(null);
     this.selected.set(index);
   }
   protected change(patch: Partial<Slide>) {
+    this.applied.set(false);
     const slides = this.slides().slice();
     slides[this.index()] = { ...this.current(), ...patch };
     this.write({ ...this.deck(), slides });
   }
-  protected readonly panel = signal<'theme' | 'motion' | null>(null);
+  protected readonly panel = signal<'theme' | 'layout' | 'motion' | null>(null);
+  protected readonly applied = signal(false);
+  protected readonly menu = signal<{ x: number; y: number } | null>(null);
+  private readonly menuBox = viewChild<ElementRef<HTMLElement>>('menuBox');
+  private menuOrigin?: HTMLElement;
+  protected readonly reactiveModes = reactiveModes;
+  protected readonly modeLabels = {
+    off: 'Off',
+    auto: 'Automatic',
+    count: 'Count up',
+    highlight: 'Highlight',
+    direction: 'Rise / fall',
+    fade: 'Fade',
+  };
+  protected readonly modeHints = {
+    off: 'Show new results immediately.',
+    auto: 'Count numbers, show rises and falls, fade text and animate compatible charts.',
+    count: 'Roll from the previous number to the new result.',
+    highlight: 'Briefly emphasize changed values.',
+    direction: 'Show increases and decreases in different colors.',
+    fade: 'Fade in updated text and numbers.',
+  };
+  protected openMenu(event: MouseEvent, index: number) {
+    event.preventDefault();
+    this.select(index);
+    this.menuOrigin = event.currentTarget as HTMLElement;
+    const rect = this.menuOrigin.getBoundingClientRect();
+    this.menu.set(
+      event.type === 'contextmenu' && (event.clientX || event.clientY)
+        ? { x: event.clientX, y: event.clientY }
+        : { x: rect.left, y: rect.bottom + 4 },
+    );
+  }
+  protected leaveMenu(event: FocusEvent) {
+    if (
+      event.relatedTarget instanceof Node &&
+      !(event.currentTarget as HTMLElement).contains(event.relatedTarget)
+    )
+      this.menu.set(null);
+  }
+  protected closeMenu() {
+    this.menu.set(null);
+    this.deleting.set(false);
+    this.menuOrigin?.focus({ preventScroll: true });
+  }
+  protected applyMotion() {
+    this.applied.set(true);
+    const { transition, duration, easing, reactive } = this.current();
+    this.write({
+      ...this.deck(),
+      slides: this.slides().map((slide) => ({ ...slide, transition, duration, easing, reactive })),
+    });
+  }
   protected readonly transitions = transitions;
   protected readonly effects = effects;
   protected readonly triggers = triggers;

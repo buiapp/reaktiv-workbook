@@ -9,7 +9,42 @@ describe('Presenter window', () => {
     expect(openSpeakerWindow(vi.fn(), vi.fn(), vi.fn())).toBeNull();
   });
 
-  it('renders private cues as text and routes navigation to the audience deck', () => {
+  it('keeps formatted cues, reading position and text size across reveal steps', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    try {
+      const popup = frame.contentWindow!;
+      vi.spyOn(window, 'open').mockReturnValue(popup);
+      const speaker = openSpeakerWindow(vi.fn(), vi.fn(), vi.fn())!;
+      const state = {
+        position: 0,
+        count: 2,
+        heading: 'Intro',
+        next: 'Data',
+        frozen: false,
+        notes: '- **Pause**',
+        step: 0,
+        steps: 2,
+      };
+      speaker.update(state);
+      const doc = popup.document;
+      const main = doc.querySelector('main')!;
+      expect(main.querySelector('li strong')?.textContent).toBe('Pause');
+      const size = parseInt(main.style.fontSize);
+      doc.querySelector<HTMLButtonElement>('[aria-label="Increase notes text size"]')!.click();
+      main.scrollTop = 42;
+      speaker.update({ ...state, step: 1 });
+      expect(main.scrollTop).toBe(42);
+      expect(parseInt(main.style.fontSize)).toBeGreaterThan(size);
+      speaker.update({ ...state, position: 1 });
+      expect(main.scrollTop).toBe(0);
+      popup.dispatchEvent(new Event('pagehide'));
+    } finally {
+      frame.remove();
+    }
+  });
+
+  it('renders raw HTML as text and routes navigation to the audience deck', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     try {

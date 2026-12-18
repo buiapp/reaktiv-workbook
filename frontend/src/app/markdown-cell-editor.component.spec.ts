@@ -147,23 +147,36 @@ describe('Note page editor', () => {
       { timeout: 5000 },
     );
     const designer = host.querySelector('app-slide-designer')!;
-    const select = designer.querySelectorAll('select');
-    expect(select[0].value).toBe('graphite');
-    expect(select[2].value).toBe('title');
+    expect(designer.querySelector('article')?.dataset['theme']).toBe('graphite');
+    expect(designer.querySelector('article')?.dataset['layout']).toBe('title');
     expect(emitted).toEqual([]);
     const click = (selector: string) => {
       designer.querySelector<HTMLButtonElement>(selector)!.click();
       fixture.detectChanges();
     };
     click('.add');
-    select[2].value = 'split';
-    select[2].dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    click('[aria-label="Layout"]');
+    click('.layout:nth-child(3)');
+    click('[aria-label="Slide actions"]');
     click('[aria-label="Move slide earlier"]');
     expect(designer.querySelectorAll('.thumb')).toHaveLength(3);
     expect(emitted.at(-1)).toMatch(/^## New slide\n\n```slide\ntheme: graphite\nlayout: split/);
     expect(emitted.at(-1)).toContain('# Start');
     expect(emitted.at(-1)).toContain('## End');
+    click('[aria-label="Animate"]');
+    const choose = (label: string) => {
+      Array.from(designer.querySelectorAll<HTMLButtonElement>('aside button')).find(button => button.textContent.trim() === label)!.click();
+      fixture.detectChanges();
+    };
+    choose('Automatic');
+    expect(emitted.at(-1)?.match(/reactive: auto/g)).toHaveLength(1);
+    choose('Apply settings to all slides');
+    expect(emitted.at(-1)?.match(/reactive: auto/g)).toHaveLength(3);
+    const thumbnail = designer.querySelectorAll('.thumb')[2];
+    thumbnail.dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true}));
+    fixture.detectChanges();
+    expect(thumbnail.getAttribute('aria-current')).toBe('step');
+    expect(designer.querySelector('.menu')).toBeTruthy();
     fixture.componentRef.setInput('readOnly', true);
     fixture.detectChanges();
     expect(host.querySelector('app-slide-designer')).toBeNull();

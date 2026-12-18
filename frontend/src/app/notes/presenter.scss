@@ -25,7 +25,7 @@ article {
 aside {
   max-height: 25vh;
   overflow: auto;
-  white-space: pre-wrap;
+  white-space: normal;
   padding: 12px 4%;
   font-size: 18px;
   strong {
@@ -35,15 +35,16 @@ aside {
 }
 footer {
   display: flex;
-  gap: 8px;
+  gap: 5px;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   padding: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 button,
+summary,
 select {
   background: #282b30;
   border: 1px solid #44474d;
@@ -52,7 +53,7 @@ select {
   font: inherit;
   color: inherit;
   cursor: pointer;
-  text-transform: capitalize;
+  min-height: 32px;
   &:hover,
   &[aria-pressed='true'] {
     background: #41464e;
@@ -104,4 +105,61 @@ select {
 button.frozen {
   color: #c4ee76;
   border-color: currentColor;
+}
+
+button,
+summary,
+label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+}
+footer i {
+  height: 18px;
+  border-left: 1px solid #44474d;
+  margin: 0 4px;
+}
+footer > span {
+  margin: 0 6px;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.settings {
+  position: relative;
+  div {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: -75px;
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    background: #282b30;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px #0005;
+  }
+  label {
+    justify-content: space-between;
+  }
+  select {
+    width: 125px;
+    text-transform: capitalize;
+  }
+}
+@media (max-width: 850px) {
+  button span {
+    display: none;
+  }
+  button.frozen span {
+    display: inline;
+  }
+  button,
+  select,
+  summary {
+    padding: 6px;
+  }
 }

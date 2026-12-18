@@ -1,3 +1,6 @@
+import { SlideReactive } from './slide-reactive';
+import { SpeakerCues } from './speaker-notes';
+import { UiIconComponent } from '../ui-icon.component';
 import { SlideThemeStyle } from './slide-theme';
 import { timeline, renderStep, enterSlide } from './slide-motion';
 import {
@@ -27,7 +30,13 @@ import { layouts, presentation, themes, slideBlocks } from './slides';
 
 @Component({
   selector: 'app-presenter',
-  imports: [ProseKitBlockEditorComponent, SlideThemeStyle],
+  imports: [
+    ProseKitBlockEditorComponent,
+    SlideThemeStyle,
+    SlideReactive,
+    SpeakerCues,
+    UiIconComponent,
+  ],
   host: { '(window:pagehide)': 'closeSpeaker()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './presenter.html',
@@ -291,7 +300,7 @@ export class Presenter implements OnDestroy {
     const target = event.target as HTMLElement;
     if (
       target.closest(
-        'input,textarea,select,button,a,[role=slider],[contenteditable=true],.cell-value-node,.sheet-widget-node',
+        'input,textarea,select,button,summary,a,[role=slider],[contenteditable=true],.cell-value-node,.sheet-widget-node',
       )
     )
       return;
