@@ -166,6 +166,8 @@ class Sheet1Worksheet(Worksheet["SalesPerformanceDashboardWorkbook"]):
 
         ```slide
         layout: split
+        notes:
+        Point out the dip in February, then switch the region.
         ```
 
         ---
