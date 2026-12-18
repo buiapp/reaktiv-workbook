@@ -93,6 +93,19 @@ class Sheet1Worksheet(Worksheet["SalesPerformanceDashboardWorkbook"]):
     def executive_report(self):
         return """# Sales performance report
 
+        Six months of orders by region and channel. Change a control and every number follows.
+
+        ```slide
+        theme: graphite
+        layout: title
+        notes:
+        Choose Present to show this report as slides. The numbers stay live.
+        ```
+
+        ---
+
+        ## Choose the view
+
         Use the controls below to explore the report without editing Python or spreadsheet cells.
 
         [Region: {{ self.selected_region() }}](#sheet-input:selected_region?type=select&options=All,North,South,West)
@@ -102,6 +115,13 @@ class Sheet1Worksheet(Worksheet["SalesPerformanceDashboardWorkbook"]):
         [Include returns: {{ self.include_returns() }}](#sheet-input:include_returns?type=checkbox)
 
         [Channel: {{ self.selected_channel() }}](#sheet-input:selected_channel?type=select&options=All,Direct,Online,Partner)
+
+        ```slide
+        notes:
+        Ask which region to look at first, then pick it here.
+        ```
+
+        ---
 
         ## Executive summary
 
@@ -114,7 +134,21 @@ class Sheet1Worksheet(Worksheet["SalesPerformanceDashboardWorkbook"]):
         | Target | {{ self.growth_attainment()['target'] }} |
         | Assessment | **{{ self.growth_attainment()['status'] }}** |
 
-        ### Channel mix
+        ---
+
+        {{ self.growth_attainment()['actual'] }}
+
+        Growth against the {{ self.growth_attainment()['target'] }} target: **{{ self.growth_attainment()['status'] }}**
+
+        ```slide
+        layout: statement
+        notes:
+        Move the growth target and watch the assessment change.
+        ```
+
+        ---
+
+        ## Channel mix
 
         | Channel | Share of net sales |
         | --- | ---: |
@@ -122,9 +156,19 @@ class Sheet1Worksheet(Worksheet["SalesPerformanceDashboardWorkbook"]):
         | Online | {{ self.channel_mix().get('Online', '0.0%') }} |
         | Partner | {{ self.channel_mix().get('Partner', '0.0%') }} |
 
+        ---
+
+        ## Sales by month and region
+
         {{ self.monthly_sales_chart() }}
 
         {{ self.regional_sales_chart() }}
+
+        ```slide
+        layout: split
+        ```
+
+        ---
 
         ## Bring your own data
 
