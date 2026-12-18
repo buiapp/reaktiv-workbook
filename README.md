@@ -4,7 +4,8 @@ Reactive Python workbooks: spreadsheet cells, notes, plots, widgets and actions 
 plain Python file. Change an input and every cell, note and chart that depends on it
 updates — and nothing else reruns.
 
-Formerly Reaktiv Workbook: existing workbooks and the `reaktiv-workbook` command keep working.
+Formerly Reaktiv Workbook: existing workbooks open unchanged, and the `reaktiv-workbook`
+package keeps the earlier import and command names.
 
 ![The welcome workbook: a note with sliders, live numbers and a chart next to the cells it is computed from](docs/screenshot.jpg)
 

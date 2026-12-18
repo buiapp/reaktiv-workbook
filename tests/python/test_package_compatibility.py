@@ -10,6 +10,18 @@ from dataworkbook.model import CellDefinition, SheetDocument
 
 
 FIXTURES = Path(__file__).parents[1] / "fixtures/workbooks"
+# The `reaktiv_workbook` alias ships in the `reaktiv-workbook` distribution (packages/).
+ALIAS_ROOT = str(Path(__file__).parents[2] / "packages/reaktiv-workbook/src")
+
+
+@pytest.fixture
+def alias_path(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """`reaktiv_workbook` importable here and in child processes (their environment)."""
+    import os
+    import sys
+
+    monkeypatch.syspath_prepend(ALIAS_ROOT)
+    return {**os.environ, "PYTHONPATH": os.pathsep.join([ALIAS_ROOT, *sys.path])}
 
 
 def test_files_saved_before_the_rename_open_and_save_with_the_new_name():
@@ -97,7 +109,7 @@ def test_files_declaring_the_previous_workbook_minimum_upgrade_it_without_a_user
         assert '"dataworkbook>=0.2.0"' in loaded.dumps() and "reaktiv-workbook" not in loaded.dumps()
 
 
-def test_reaktiv_workbook_is_an_alias_of_the_same_modules():
+def test_reaktiv_workbook_is_an_alias_of_the_same_modules(alias_path: dict[str, str]):
     """`reaktiv_workbook` is the name before Data Workbook: one module per name pair."""
     import reaktiv_workbook
     import reaktiv_workbook.model
@@ -115,7 +127,7 @@ def test_reaktiv_workbook_is_an_alias_of_the_same_modules():
     assert dataworkbook.model.__spec__ is not None and dataworkbook.model.__spec__.name == "dataworkbook.model"
 
 
-def test_files_saved_as_reaktiv_workbook_open_run_and_save_with_the_new_name(tmp_path: Path):
+def test_files_saved_as_reaktiv_workbook_open_run_and_save_with_the_new_name(tmp_path: Path, alias_path: dict[str, str]):
     import shutil
     import subprocess
     import sys
@@ -128,16 +140,33 @@ def test_files_saved_as_reaktiv_workbook_open_run_and_save_with_the_new_name(tmp
     written = loaded.dumps()
     assert "from dataworkbook import" in written and "reaktiv_workbook" not in written and "reaktiv-workbook" not in written
     # As plain Python, through its own entry point (`from reaktiv_workbook.cli import main`).
-    result = subprocess.run([sys.executable, str(path), "--check"], capture_output=True, text=True, timeout=120)
+    result = subprocess.run([sys.executable, str(path), "--check"], capture_output=True, text=True, timeout=120, env=alias_path)
     assert result.returncode == 0, result.stderr
     old_imports = SheetDocument(name="Imports", imports=("from reaktiv_workbook.html_output import HTML",))
     assert old_imports.imports == ("from dataworkbook.html_output import HTML",)
 
 
-def test_python_m_runs_under_both_names():
+def test_python_m_runs_under_both_names(alias_path: dict[str, str]):
     import subprocess
     import sys
 
     for name in ("dataworkbook", "reaktiv_workbook"):
-        result = subprocess.run([sys.executable, "-m", name, "--version"], capture_output=True, text=True, timeout=60)
+        result = subprocess.run([sys.executable, "-m", name, "--version"], capture_output=True, text=True, timeout=60, env=alias_path)
         assert result.returncode == 0 and result.stdout.startswith("dataworkbook "), (name, result.stderr)
+
+
+@pytest.mark.parametrize("name", ["model-actions", "sheets", "types"])
+def test_current_files_saved_before_data_workbook_upgrade_exactly(name: str, tmp_path: Path, alias_path: dict[str, str]):
+    """Files as the app wrote them before the rename: same document, new names on save."""
+    import shutil
+    import subprocess
+    import sys
+
+    old = FIXTURES / f"before-dataworkbook/{name}.app.sheet.py"
+    assert "from reaktiv_workbook import" in old.read_text() and '"reaktiv-workbook>=0.1.0"' in old.read_text()
+    loaded = SheetDocument.load(old)
+    assert loaded.packages == ()
+    assert loaded.dumps() == (FIXTURES / f"{name}.app.sheet.py").read_text()
+    path = shutil.copy(old, tmp_path / "old.workbook.py")
+    result = subprocess.run([sys.executable, str(path), "--check"], capture_output=True, text=True, timeout=120, env=alias_path)
+    assert result.returncode == 0, result.stderr

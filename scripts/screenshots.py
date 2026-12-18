@@ -20,7 +20,7 @@ from pathlib import Path
 from playwright.sync_api import Browser, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / 'dist/reaktiv-workbook/browser'
+APP = ROOT / 'dist/dataworkbook/browser'
 
 
 @dataclass(frozen=True)

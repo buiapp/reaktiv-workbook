@@ -36,7 +36,7 @@ try {
   }
   writeFileSync(manifest, filled);
   rmSync(path.join(root, 'release/reaktiv-workbook'), {recursive: true, force: true});
-  execFileSync('uv', ['build', '--out-dir', path.join(root, 'release/reaktiv-workbook')], {cwd: staged, stdio: 'inherit'});
+  execFileSync('uv', ['build', '--no-sources', '--out-dir', path.join(root, 'release/reaktiv-workbook')], {cwd: staged, stdio: 'inherit'});
 } finally {
   rmSync(staged, {recursive: true, force: true});
 }

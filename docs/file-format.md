@@ -112,7 +112,8 @@ completion for sheets, cells and actions.
 ## Older files
 
 Older workbooks (format 1, `@sheet` classes, `.sheet.py` names) still open, with a
-notice. Files that import `reaktiv_workbook` (the package's earlier name) open and run
-unchanged and are saved with `dataworkbook`. Saving with `dataworkbook edit` upgrades
-the file in place; in the browser the upgrade downloads as a new file. Commit the old
-version first if older Data Workbook versions still need it.
+notice. Files that import `reaktiv_workbook` (the package's earlier name) open
+unchanged and are saved with `dataworkbook`; to run them as plain Python before saving,
+install `reaktiv-workbook`. Saving with `dataworkbook edit` upgrades the file in place;
+in the browser the upgrade downloads as a new file. Commit the old version first if
+older Data Workbook versions still need it.

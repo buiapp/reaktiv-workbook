@@ -1,7 +1,7 @@
-# The `reaktiv-workbook` distribution: the earlier name of `dataworkbook`. It installs
-# nothing itself; `dataworkbook` provides the `reaktiv_workbook` import name and the
-# `reaktiv-workbook` commands. `npm run package:python` builds it with the root
-# pyproject.toml's version and pins dataworkbook to that same version.
+# The `reaktiv-workbook` distribution: the earlier name of `dataworkbook`. It owns the
+# `reaktiv_workbook` import alias and the `reaktiv-workbook` commands (each distribution
+# owns its files, so upgrading an installed 0.1.x keeps them). `npm run package:python`
+# builds it with the root pyproject.toml's version and pins dataworkbook to that version.
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -15,9 +15,14 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = ["dataworkbook"]
 
+[project.scripts]
+reaktiv-workbook = "dataworkbook.cli:command_main"
+reaktiv-workbook-server = "dataworkbook.server:main"
+reaktiv-workbook-mcp = "dataworkbook.mcp_server:main"
+
 [project.urls]
 Homepage = "https://dataworkbook.ai"
 Source = "https://github.com/buiapp/reaktiv-workbook"
 
 [tool.hatch.build.targets.wheel]
-bypass-selection = true
+packages = ["src/reaktiv_workbook"]

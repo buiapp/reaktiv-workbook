@@ -53,10 +53,6 @@ typecheck = ["pyright>=1.1.398", "types-psutil", "numpy>=1.26"]
 dataworkbook = "dataworkbook.cli:command_main"
 dataworkbook-server = "dataworkbook.server:main"
 dataworkbook-mcp = "dataworkbook.mcp_server:main"
-# The earlier command names.
-reaktiv-workbook = "dataworkbook.cli:command_main"
-reaktiv-workbook-server = "dataworkbook.server:main"
-reaktiv-workbook-mcp = "dataworkbook.mcp_server:main"
 
 [tool.setuptools]
 package-dir = {"" = "python"}

@@ -67,7 +67,9 @@ other evaluator options work as well.
 
 Built on [`reaktiv`](https://pypi.org/project/reaktiv/) (0.25 or later), the signal library.
 
-Data Workbook was called Reaktiv Workbook (`reaktiv-workbook`) before. Workbooks that
-import `reaktiv_workbook` keep running, and the `reaktiv-workbook` commands still work.
+Data Workbook was called Reaktiv Workbook before. `pip install reaktiv-workbook` now
+installs dataworkbook and keeps the earlier names working: `import reaktiv_workbook` and
+the `reaktiv-workbook` commands. dataworkbook opens such workbooks either way and saves
+them with the new names.
 
 This is an early release (0.1). Keep important workbooks under version control.

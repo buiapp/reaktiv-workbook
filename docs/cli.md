@@ -7,7 +7,7 @@ uvx dataworkbook --help          # or run it without installing
 
 The examples below use the installed `dataworkbook` command; with uvx, put `uvx` in front.
 The earlier command names (`reaktiv-workbook`, `reaktiv-workbook-server`,
-`reaktiv-workbook-mcp`) still work.
+`reaktiv-workbook-mcp`) still work where the `reaktiv-workbook` package is installed.
 
 ## Open and create
 
