@@ -1,7 +1,7 @@
 from dataclasses import replace
 
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument, move_cells
-from reaktiv_workbook.model import SheetTab
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument, move_cells
+from dataworkbook.model import SheetTab
 
 
 def value(snapshot, cell_id):
@@ -71,7 +71,7 @@ def test_widget_options_scope_moves_and_file_roundtrip():
 
 
 def test_cli_check_reports_invalid_widget_settings(tmp_path, capsys):
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
     path = tmp_path / 'invalid.sheet.py'
     SheetDocument(name='Invalid widget', cells=(CellDefinition('A1', 'input', '3', view={'widget': {'type': 'range', 'step': '0'}}),)).save(path)
     assert main([str(path), '--check']) == 1
@@ -249,7 +249,7 @@ def test_path_widgets_roundtrip_and_keep_paths_when_settings_change():
 
 def test_widget_debounce_is_validated_saved_and_resolved(tmp_path):
     import pytest
-    from reaktiv_workbook.widget_config import normalize_widget
+    from dataworkbook.widget_config import normalize_widget
 
     workbook = ReactiveWorkbook()
     cells = [

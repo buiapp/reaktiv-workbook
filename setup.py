@@ -9,7 +9,7 @@ from setuptools.command.sdist import sdist
 
 
 def require_frontend():
-    if not Path('python/reaktiv_workbook/web/index.html').is_file():
+    if not Path('python/dataworkbook/web/index.html').is_file():
         raise RuntimeError('Browser IDE assets are missing. Run npm ci and npm run package:python before publishing.')
 
 

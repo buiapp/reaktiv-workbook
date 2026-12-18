@@ -286,8 +286,8 @@ rename one before moving them.
 
 The export button in the notes list prints notes or exports them as Markdown or a
 standalone HTML file, with the current values, tables and charts. Controls become plain
-text. From the command line, `reaktiv-workbook evaluate FILE --note plan` prints a note
-and `reaktiv-workbook export FILE out/` writes every note and chart.
+text. From the command line, `dataworkbook evaluate FILE --note plan` prints a note
+and `dataworkbook export FILE out/` writes every note and chart.
 
 ## Writing good notes
 

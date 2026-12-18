@@ -90,7 +90,7 @@ written and the message names the cells involved.
   ask where to save, so examples are never overwritten.
 - Unsaved changes survive a browser reload as a local draft.
 
-**Git.** For a workbook in a git repository opened with `reaktiv-workbook edit`, the
+**Git.** For a workbook in a git repository opened with `dataworkbook edit`, the
 title bar shows the branch, and **Changes** shows what changed cell by cell. You can
 commit, push and pull from there.
 
@@ -99,7 +99,7 @@ commit, push and pull from there.
 Give a formula a **Type hint** (`float`, `pd.DataFrame`) in the cell panel. With a local
 Python kernel, pyright checks how cells use each other's values and shows findings in
 the editor and the status bar. Findings never stop a cell from running. Choose *off*,
-*standard* or *strict* in *Settings*; `reaktiv-workbook evaluate FILE --types` checks
+*standard* or *strict* in *Settings*; `dataworkbook evaluate FILE --types` checks
 from the command line.
 
 ## Settings
@@ -114,10 +114,10 @@ from the command line.
 
 | Opened with | Python | Packages |
 | --- | --- | --- |
-| `reaktiv-workbook edit` | your own Python | anything installed there; `--sandbox` installs the workbook's packages for you |
+| `dataworkbook edit` | your own Python | anything installed there; `--sandbox` installs the workbook's packages for you |
 | The web app | Pyodide, in the browser | NumPy, pandas, Matplotlib, Plotly and other pure-Python packages; browser networking only |
 
-Use `reaktiv-workbook edit` for local files, databases and native packages. Added a package
+Use `dataworkbook edit` for local files, databases and native packages. Added a package
 there? *Settings → Workbook → Restart with these packages* restarts Python in a sandbox that
 has it ([Command line](cli.md)).
 

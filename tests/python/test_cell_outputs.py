@@ -1,12 +1,12 @@
 """Output ownership regressions: reuse, tracing and release without graph reads."""
 import weakref
 
-from reaktiv_workbook.cell_outputs import CellOutputs
-from reaktiv_workbook.update_trace import UpdateTrace
+from dataworkbook.cell_outputs import CellOutputs
+from dataworkbook.update_trace import UpdateTrace
 
 
 def test_output_cache_reuses_identity_and_releases_changed_cells(monkeypatch):
-    import reaktiv_workbook.cell_outputs as module
+    import dataworkbook.cell_outputs as module
 
     class Value:
         pass
@@ -36,7 +36,7 @@ def test_output_cache_reuses_identity_and_releases_changed_cells(monkeypatch):
 
 
 def test_closing_workbook_releases_prepared_output_cache():
-    from reaktiv_workbook import ReactiveWorkbook
+    from dataworkbook import ReactiveWorkbook
 
     workbook = ReactiveWorkbook()
     class Value:

@@ -5,15 +5,15 @@ import path from 'node:path';
 
 export function pythonExecutable(root) {
   const local = path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
-  return process.env.REAKTIV_WORKBOOK_PYTHON || (existsSync(local) ? local : 'python3');
+  return process.env.DATAWORKBOOK_PYTHON || (existsSync(local) ? local : 'python3');
 }
 
 export function corePackageRoot(root) {
   // Container builds may copy an installed wheel's package from another stage.
-  const supplied = process.env.REAKTIV_WORKBOOK_CORE_PATH;
+  const supplied = process.env.DATAWORKBOOK_CORE_PATH;
   if (supplied) {
     const resolved = path.resolve(root, supplied);
-    if (!existsSync(path.join(resolved, '__init__.py'))) throw new Error('REAKTIV_WORKBOOK_CORE_PATH must contain an installed reaktiv package');
+    if (!existsSync(path.join(resolved, '__init__.py'))) throw new Error('DATAWORKBOOK_CORE_PATH must contain an installed reaktiv package');
     return resolved;
   }
   try {

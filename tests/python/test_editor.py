@@ -2,9 +2,9 @@
 
 import pytest
 
-from reaktiv_workbook.editor import EditorService, language_server_command, virtual_source
-from reaktiv_workbook.model import CellDefinition, SheetDocument, SheetTab
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook.editor import EditorService, language_server_command, virtual_source
+from dataworkbook.model import CellDefinition, SheetDocument, SheetTab
+from dataworkbook.runtime import RuntimeServer
 
 
 def document():
@@ -99,7 +99,7 @@ def test_persistent_server_completes_values_functions_classes_and_cross_sheet_ty
 def test_missing_server_is_optional_and_endpoint_does_not_take_workbook_lock(
     monkeypatch,
 ):
-    monkeypatch.setattr("reaktiv_workbook.editor.language_server_command", lambda: None)
+    monkeypatch.setattr("dataworkbook.editor.language_server_command", lambda: None)
     server = RuntimeServer()
     server._lock.acquire()
     try:

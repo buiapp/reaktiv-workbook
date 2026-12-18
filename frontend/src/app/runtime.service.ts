@@ -706,7 +706,7 @@ export class RuntimeService {
         this.statusMessage.set('Attached to Python script');
         return state;
       }
-      throw new Error('Python did not come back within 10 minutes. See the terminal running reaktiv-workbook.');
+      throw new Error('Python did not come back within 10 minutes. See the terminal running dataworkbook.');
     } catch (error) {
       this.status.set('error');
       this.statusMessage.set('Python restart failed');

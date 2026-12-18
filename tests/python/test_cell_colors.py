@@ -1,9 +1,9 @@
 from dataclasses import replace
 
 import pytest
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.model import SheetTab
-from reaktiv_workbook.moves import move_workbook
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.model import SheetTab
+from dataworkbook.moves import move_workbook
 
 
 def result(snapshot, cell_id='B1'):

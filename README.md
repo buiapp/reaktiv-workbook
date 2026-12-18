@@ -1,8 +1,10 @@
-# Reaktiv Workbook
+# Data Workbook
 
 Reactive Python workbooks: spreadsheet cells, notes, plots, widgets and actions in one
 plain Python file. Change an input and every cell, note and chart that depends on it
 updates — and nothing else reruns.
+
+Formerly Reaktiv Workbook: existing workbooks and the `reaktiv-workbook` command keep working.
 
 ![The welcome workbook: a note with sliders, live numbers and a chart next to the cells it is computed from](docs/screenshot.jpg)
 
@@ -14,27 +16,27 @@ updates — and nothing else reruns.
   freeze results, or export the deck to PDF or PowerPoint.
 - **Real Python.** NumPy, pandas, Matplotlib, Plotly and anything installable; async
   resources, timers and explicit actions for work with side effects.
-- **From the command line.** `reaktiv-workbook edit` opens the browser IDE on your
+- **From the command line.** `dataworkbook edit` opens the browser IDE on your
   machine; `run` serves the workbook as an interactive app.
 - **Agents welcome.** `edit --mcp` lets coding agents read and edit the open workbook
   through MCP while you watch; the MCP server hands them its authoring guide. Agents
   that edit `.workbook.py` files directly can follow the same
-  [authoring guide](python/reaktiv_workbook/skills/workbook-authoring/SKILL.md).
+  [authoring guide](python/dataworkbook/skills/workbook-authoring/SKILL.md).
 
 ## Install
 
-Reaktiv Workbook needs Python 3.12 or later.
+Data Workbook needs Python 3.12 or later.
 
 ```bash
-pip install reaktiv-workbook plotly       # plotly draws the examples' charts
-reaktiv-workbook new --from welcome        # a guided tour, copied to ./welcome.workbook.py
-reaktiv-workbook new my-model.workbook.py  # a blank workbook of your own
+pip install dataworkbook plotly        # plotly draws the examples' charts
+dataworkbook new --from welcome        # a guided tour, copied to ./welcome.workbook.py
+dataworkbook new my-model.workbook.py  # a blank workbook of your own
 ```
 
 or, without installing, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx reaktiv-workbook new --from welcome --sandbox
+uvx dataworkbook new --from welcome --sandbox
 ```
 
 `new` creates the file and opens it in your browser; `--from` copies one of the bundled
@@ -48,7 +50,7 @@ with them (needs uv), or tells you what to install. `--sandbox` always uses one.
 
 ```python
 from reaktiv import computed, field
-from reaktiv_workbook import Workbook, Worksheet, cell, markdown, workbook_config, worksheet
+from dataworkbook import Workbook, Worksheet, cell, markdown, workbook_config, worksheet
 
 
 class Sheet1Worksheet(Worksheet["BudgetWorkbook"]):
@@ -86,7 +88,7 @@ Read it at [workbook.bui.app/docs](https://workbook.bui.app/docs/), or here:
 - [Command line](docs/cli.md) and [Python API](docs/python-api.md).
 - [All documentation](docs/index.md).
 
-The same guide is an interactive workbook: `reaktiv-workbook edit examples/docs/guide.workbook.py`.
+The same guide is an interactive workbook: `dataworkbook edit examples/docs/guide.workbook.py`.
 
 ## Development
 
@@ -97,7 +99,7 @@ Run commands from the repository root.
 python3 scripts/bootstrap-python.py   # .venv with reaktiv from PyPI and the dev tools
 npm ci
 npm start                             # browser app on http://localhost:4200
-uv run --no-sync reaktiv-workbook edit examples/welcome.workbook.py
+uv run --no-sync dataworkbook edit examples/welcome.workbook.py
 ```
 
 Checks:
@@ -115,13 +117,13 @@ npm run test:runtime-worker   # real Pyodide
 Builds:
 
 ```bash
-npm run build          # browser app: dist/reaktiv-workbook/browser/
+npm run build          # browser app: dist/dataworkbook/browser/
 npm run package:python # wheel and sdist with the browser IDE: release/python/
 ```
 
 ```text
 frontend/   Angular application (src/) and browser assets and workers (public/)
-python/     reaktiv_workbook: workbook engine, file format, CLI, HTTP runtime, MCP
+python/     dataworkbook: workbook engine, file format, CLI, HTTP runtime, MCP
 examples/   Example workbooks, courses and the interactive user guide
 scripts/    Asset syncing, builds, packaging and verification
 tests/      Python tests and the workbook fixtures shared with the frontend tests

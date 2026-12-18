@@ -30,7 +30,7 @@
     var screen = document.getElementById('startup-screen');
     if (!screen) return;
     screen.hidden = started;
-    document.getElementById('startup-title').textContent = failed ? 'Reaktiv Workbook could not start' : 'Starting Reaktiv Workbook';
+    document.getElementById('startup-title').textContent = failed ? 'Data Workbook could not start' : 'Starting Data Workbook';
     document.getElementById('startup-status').textContent = failed ? phase.split('\n')[0].slice(0, 280) : phase;
   }
   function fail(error) {
@@ -46,8 +46,12 @@
     }
     catch (_) { return 'unknown resource'; }
   }
+  function version() {
+    var build = window.dataworkbookBuild;
+    return build && build.version ? build.version + (build.commit ? ' (' + build.commit + ')' : '') : 'unknown';
+  }
   async function report() {
-    return 'Frontend diagnostics\nPage: ' + safeUrl(location.href) + '\nUser agent: ' + navigator.userAgent +
+    return 'Frontend diagnostics\nVersion: ' + version() + '\nPage: ' + safeUrl(location.href) + '\nUser agent: ' + navigator.userAgent +
       '\nState: ' + (started ? 'ready' : failed ? 'failed' : 'starting') + '\n' +
       entries.map(function (entry) { return entry.time + ' [' + entry.phase + '] ' + entry.message; }).join('\n');
   }
@@ -67,11 +71,12 @@
       if (!copied) { output.focus({preventScroll: true}); output.select(); }
     } finally { button.disabled = false; }
   }
-  window.reaktivStartup = {
+  window.dataworkbookStartup = {
     log: function (kind, message) { phase = message; log(kind, message); if (!failed) display(); },
     ready: function () { started = true; clearTimeout(timer); log('frontend-ready', 'Application rendered'); display(); },
     fail: fail,
-    report: report
+    report: report,
+    version: version
   };
   window.addEventListener('error', function (event) {
     if (event.target && event.target !== window) {

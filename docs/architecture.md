@@ -205,7 +205,7 @@ From the repository root:
 uv sync --locked
 uv run --locked pyright
 MPLBACKEND=Agg uv run --locked pytest tests/python -q
-MPLBACKEND=Agg uv run --locked reaktiv-workbook examples/personal-life-dashboard.workbook.py --check
+MPLBACKEND=Agg uv run --locked dataworkbook examples/personal-life-dashboard.workbook.py --check
 npm ci
 npm test -- --watch=false
 npm run test:file-worker

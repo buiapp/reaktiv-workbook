@@ -122,7 +122,7 @@ export interface CellResult {
   resourceStatus?: 'idle' | 'loading' | 'reloading' | 'resolved' | 'local' | 'error' | 'cancelled';
 }
 
-/** A tabular value (DataFrame, Series, list of records/rows); see python/reaktiv_workbook/tables.py. */
+/** A tabular value (DataFrame, Series, list of records/rows); see python/dataworkbook/tables.py. */
 export interface TableResult {
   kind: 'DataFrame' | 'Series' | 'records' | 'rows';
   columns: string[];

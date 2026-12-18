@@ -2,18 +2,18 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #   "reaktiv>=0.25.0",
-#   "reaktiv-workbook>=0.1.0",
+#   "dataworkbook>=0.2.0",
 # ]
 # ///
 
-"""A Reaktiv Workbook (Python format 2)."""
+"""A Data Workbook (Python format 2)."""
 
 import asyncio
 import math
 import statistics
 
 from reaktiv import computed, effect, field, resource
-from reaktiv_workbook import (
+from dataworkbook import (
     Workbook,
     Worksheet,
     at,
@@ -118,7 +118,7 @@ class PipelineWorksheet(Worksheet["ScheduledPipelineWorkbook"]):
         ## Good to know
 
         - Clocks tick **only while the workbook runs**: open in the app, or headless with
-          `python -m reaktiv_workbook scheduled-pipeline.workbook.py --watch`. Missed ticks are not
+          `python -m dataworkbook scheduled-pipeline.workbook.py --watch`. Missed ticks are not
           caught up. For unattended jobs, run the CLI under cron, systemd, or a container.
         - One shared clock keeps a pipeline consistent: every cell sees the same tick. Use a
           cell's own `every()` only when it has its own rhythm.
@@ -260,6 +260,6 @@ class ScheduledPipelineWorkbook(Workbook):
 
 
 if __name__ == "__main__":
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
 
     raise SystemExit(main([__file__]))

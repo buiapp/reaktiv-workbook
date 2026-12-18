@@ -1,15 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { corePackageRoot } from './core-package.mjs';
-import { cp, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = corePackageRoot(appRoot);
 const outputRoot = path.resolve(appRoot, 'frontend/public/python/reaktiv');
-const sheetSourceRoot = path.resolve(appRoot, 'python/reaktiv_workbook');
-const sheetOutputRoot = path.resolve(appRoot, 'frontend/public/python/reaktiv_workbook');
-const filePackageRoot = path.resolve(appRoot, 'frontend/public/python/reaktiv_workbook_files');
+const sheetSourceRoot = path.resolve(appRoot, 'python/dataworkbook');
+const sheetOutputRoot = path.resolve(appRoot, 'frontend/public/python/dataworkbook');
+const filePackageRoot = path.resolve(appRoot, 'frontend/public/python/dataworkbook_files');
 const vendorRoot = path.resolve(appRoot, 'frontend/public/vendor');
 const exampleSourceRoot = path.resolve(appRoot, 'examples');
 const exampleOutputRoot = path.resolve(appRoot, 'frontend/public/examples');
@@ -39,7 +39,7 @@ let exampleFiles = (await readdir(exampleSourceRoot, { recursive: true }))
   .sort();
 // Private share builds exclude local, untracked workbook experiments. Normal builds
 // still include all examples, so this opt-in does not change the development workflow.
-if (process.env.REAKTIV_WORKBOOK_SHARE_BUILD === '1') {
+if (process.env.DATAWORKBOOK_SHARE_BUILD === '1') {
   const trackedFiles = execFileSync('git', ['ls-files', '-z', '--', 'examples/'], {
     cwd: appRoot,
     encoding: 'utf8',
@@ -116,6 +116,22 @@ await Promise.all(
   ['pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'].map((file) =>
     copyFile(path.join(appRoot, 'node_modules/pyodide', file), path.join(filePythonRoot, file)),
   ),
+);
+
+// The version and commit the app shows (workbook details, startup diagnostics) for support.
+// Builds outside a git checkout show the version only.
+const appVersion = JSON.parse(await readFile(path.join(appRoot, 'package.json'), 'utf8')).version;
+let commit = '';
+try {
+  const git = (args) => execFileSync('git', args, { cwd: appRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  commit = git(['rev-parse', '--short', 'HEAD']);
+  if (git(['status', '--porcelain', '--untracked-files=no'])) commit += '-dirty';
+} catch {
+  commit = '';
+}
+await writeFile(
+  path.resolve(appRoot, 'frontend/public/build-info.js'),
+  `globalThis.dataworkbookBuild = ${JSON.stringify({ version: appVersion, commit })};\n`,
 );
 
 console.log(

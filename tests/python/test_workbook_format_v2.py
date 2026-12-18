@@ -3,15 +3,15 @@ from dataclasses import replace
 from pathlib import Path
 import pytest
 
-from reaktiv_workbook import ActionDefinition, CellDefinition as C, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.model import SheetTab, verify_written_document
-from reaktiv_workbook.workbook_format import canonical_actions
+from dataworkbook import ActionDefinition, CellDefinition as C, ReactiveWorkbook, SheetDocument
+from dataworkbook.model import SheetTab, verify_written_document
+from dataworkbook.workbook_format import canonical_actions
 
 FIXTURES = Path(__file__).parents[1] / 'fixtures/workbooks'
 
 
 # Format-1 files as written before (legacy-pre-rename: `reactive_sheet` imports) and after
-# the rename to Reaktiv Workbook (legacy: `reaktiv_workbook` imports).
+# the rename to Data Workbook (legacy: `dataworkbook` imports).
 @pytest.mark.parametrize('path', sorted([*(FIXTURES / 'legacy').glob('*.sheet.py'), *(FIXTURES / 'legacy-pre-rename').glob('*.sheet.py')]),
                          ids=lambda path: f'{path.parent.name}/{path.name}')
 def test_legacy_fixtures_upgrade_idempotently_and_keep_every_definition(path):
@@ -81,7 +81,7 @@ def test_dependencies_have_one_authoritative_pep723_declaration_and_shared_code_
 
 @pytest.mark.asyncio
 async def test_canonical_action_references_follow_cross_sheet_moves():
-    from reaktiv_workbook.moves import move_workbook
+    from dataworkbook.moves import move_workbook
     book = ReactiveWorkbook()
     try:
         authored = document()

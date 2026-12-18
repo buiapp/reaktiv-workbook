@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse
 import time
-from reaktiv_workbook import WorkbookSession
+from dataworkbook import WorkbookSession
 
 
 def main() -> None:

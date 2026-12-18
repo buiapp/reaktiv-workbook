@@ -54,7 +54,7 @@ instant updates for cheap calculations.
 
 ## File and folder paths
 
-The value is a path string. With `reaktiv-workbook edit` or `run`, **Browse…** picks a
+The value is a path string. With `dataworkbook edit` or `run`, **Browse…** picks a
 file or folder on your computer; otherwise type the path. The control never reads or
 uploads the file: read it in a formula, resource or action.
 

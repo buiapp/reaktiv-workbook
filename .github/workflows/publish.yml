@@ -34,38 +34,21 @@ jobs:
       - name: Smoke-test the wheels in a clean environment
         run: |
           uv venv /tmp/smoke --python 3.12
-          uv pip install --python /tmp/smoke/bin/python release/python/*.whl release/dataworkbook/*.whl
+          uv pip install --python /tmp/smoke/bin/python release/python/*.whl release/reaktiv-workbook/*.whl
           /tmp/smoke/bin/python scripts/test-python-package.py
-          /tmp/smoke/bin/python -c "import dataworkbook, reaktiv_workbook"
+          /tmp/smoke/bin/python -c "import dataworkbook, reaktiv_workbook; assert reaktiv_workbook.model.SheetDocument is dataworkbook.model.SheetDocument"
       - uses: actions/upload-artifact@v4
         with:
           name: python-package
           path: release/python/
       - uses: actions/upload-artifact@v4
         with:
-          name: dataworkbook-package
-          path: release/dataworkbook/
+          name: reaktiv-workbook-package
+          path: release/reaktiv-workbook/
 
   publish:
     name: Upload to PyPI
     needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/project/reaktiv-workbook/
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: python-package
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
-
-  # The upcoming name. It pins the reaktiv-workbook release above, so it uploads after it.
-  publish-dataworkbook:
-    name: Upload dataworkbook to PyPI
-    needs: publish
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -75,6 +58,23 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: dataworkbook-package
+          name: python-package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # The earlier name. It pins the dataworkbook release above, so it uploads after it.
+  publish-reaktiv-workbook:
+    name: Upload reaktiv-workbook to PyPI
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/reaktiv-workbook/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: reaktiv-workbook-package
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1

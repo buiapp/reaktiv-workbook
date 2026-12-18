@@ -1,7 +1,7 @@
 import io
 import sys
 
-from reaktiv_workbook.output_capture import LineOutput, capture_output
+from dataworkbook.output_capture import LineOutput, capture_output
 
 
 def test_lines_and_flush_publish_once_before_capture_exits():

@@ -7,8 +7,8 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 import pytest
-from reaktiv_workbook import CellDefinition, SheetDocument, WorkbookSession
-from reaktiv_workbook.git_host import GitRefused, find_git, run_git, valid_arguments
+from dataworkbook import CellDefinition, SheetDocument, WorkbookSession
+from dataworkbook.git_host import GitRefused, find_git, run_git, valid_arguments
 
 pytestmark = pytest.mark.skipif(find_git() is None, reason="git is not installed")
 

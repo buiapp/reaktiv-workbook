@@ -34,7 +34,7 @@ export function notesToHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="Reaktiv Workbook">
+<meta name="generator" content="Data Workbook">
 <title>${escapeHtml(title)}</title>
 <style>
 ${EXPORT_STYLES}
@@ -42,7 +42,7 @@ ${EXPORT_STYLES}
 </head>
 <body>
 ${sections}
-<footer>Exported from Reaktiv Workbook on ${escapeHtml(exportedAt.toLocaleString())}</footer>
+<footer>Exported from Data Workbook on ${escapeHtml(exportedAt.toLocaleString())}</footer>
 </body>
 </html>
 `;

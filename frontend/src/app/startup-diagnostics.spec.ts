@@ -8,7 +8,7 @@ function start(domReady = true) {
   const doc = document.implementation.createHTMLDocument();
   doc.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
   const win = Object.assign(new EventTarget(), {
-    reaktivStartup: undefined as Window['reaktivStartup'],
+    dataworkbookStartup: undefined as Window['dataworkbookStartup'],
   });
   const storage = new Map<string,string>();
   const context = {window:win, document:doc, Error, URL, location:{href:'http://app.test/index.html?token=secret'},
@@ -16,7 +16,7 @@ function start(domReady = true) {
     localStorage:{setItem:(key:string,value:string)=>storage.set(key,value)}, console:{error:vi.fn()}, setTimeout, clearTimeout};
   runInNewContext(source,context);
   if (domReady) doc.dispatchEvent(new Event('DOMContentLoaded'));
-  return {doc,win,api:win.reaktivStartup!,context,storage};
+  return {doc,win,api:win.dataworkbookStartup!,context,storage};
 }
 beforeEach(()=>vi.useFakeTimers());
 afterEach(()=>vi.useRealTimers());
@@ -50,7 +50,7 @@ describe('pre-Angular startup diagnostics',()=>{
     const {doc,api,context}=start();
     context.location.href='http://127.0.0.1:8765/index.html?token=secret#private';
     api.fail(new Error('Chunk could not load'));
-    expect(doc.getElementById('startup-title')!.textContent).toBe('Reaktiv Workbook could not start');
+    expect(doc.getElementById('startup-title')!.textContent).toBe('Data Workbook could not start');
     doc.querySelector<HTMLButtonElement>('#startup-copy')!.click();
     await vi.waitFor(()=>expect(doc.querySelector<HTMLTextAreaElement>('#startup-report')!.value).toContain('Chunk could not load'));
     expect(doc.querySelector<HTMLTextAreaElement>('#startup-report')!.value).not.toContain('token=secret');

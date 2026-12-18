@@ -4,8 +4,8 @@ import json
 
 import numpy as np
 
-from reaktiv_workbook import ReactiveWorkbook
-from reaktiv_workbook.model import CellDefinition
+from dataworkbook import ReactiveWorkbook
+from dataworkbook.model import CellDefinition
 
 
 def test_complex_numbers_and_nan_reach_the_app_as_text():

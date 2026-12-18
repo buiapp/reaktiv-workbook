@@ -84,9 +84,11 @@
       </button></ng-template>
   <header class="topbar">
     <div class="brand-block">
-      <div class="brand-mark" aria-hidden="true">R</div>
+      <svg class="brand-mark" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" /><path
+        transform="translate(128 128) scale(0.72) translate(-124 -128)" fill-rule="evenodd"
+        d="M32 32H120A96 96 0 0 1 120 224H32Z M64 64V112H104V64Z M64 144V192H104V144Z M136 66.03V112H181.97A64 64 0 0 0 136 66.03Z M136 144V189.97A64 64 0 0 0 181.97 144Z" /></svg>
       <div class="document-identity">
-        <div class="brand-name">Reaktiv Workbook</div>
+        <div class="brand-name">Data Workbook</div>
         <div class="document-title-row">
           @if (workbookNameDraft() !== null) {
             <input id="workbook-title-input" class="workbook-title-input" aria-label="Workbook name"
@@ -2181,6 +2183,7 @@
         <dt>Types</dt><dd>{{ typeStatusTitle() }}</dd>
       }
       @if (snapshotSavedAt(); as savedAt) { <dt>Saved outputs</dt><dd>{{ displayTimestamp(savedAt) }}</dd> }
+      <dt>Version</dt><dd>Data Workbook {{ appVersion }}</dd>
     </dl>
     <div class="workbook-status-actions">
       @if (artifactCells().length > 0) {
@@ -2840,7 +2843,7 @@
             @if (sessionEnvironment()?.sandboxed) {
               This workbook runs in a sandbox made from these packages: restart it to install changes.
             } @else if (sessionEnvironment()?.restart) {
-              This workbook runs in the Python that started reaktiv-workbook. Restart in a sandbox to
+              This workbook runs in the Python that started dataworkbook. Restart in a sandbox to
               install these packages there (uv), or install them into that Python yourself.
             } @else {
               This workbook runs in the Python that started it: install packages there.

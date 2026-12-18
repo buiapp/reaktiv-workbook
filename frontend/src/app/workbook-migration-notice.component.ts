@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     <section role="status" aria-label="Workbook format migration">
       <div><strong>Format 1 workbook · Saving upgrades it to format 2</strong>
         @if (session()) {
-          <p>Saving upgrades this file to format 2 in place. Older versions of Reaktiv Workbook cannot open format 2; use version control to keep the old file.</p>
+          <p>Saving upgrades this file to format 2 in place. Older versions of Data Workbook cannot open format 2; use version control to keep the old file.</p>
         } @else {
           <p>Saving downloads a format-2 copy under a new name. Older versions cannot open format 2.</p>
         }

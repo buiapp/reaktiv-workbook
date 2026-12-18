@@ -9,7 +9,7 @@ import { loadPyodide } from 'pyodide';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(app, 'frontend/public');
-const cache = path.join(os.tmpdir(), 'reaktiv-workbook-pyodide-packages');
+const cache = path.join(os.tmpdir(), 'dataworkbook-pyodide-packages');
 await mkdir(cache, { recursive: true });
 const source = (await readFile(path.join(publicRoot, 'runtime.worker.js'), 'utf8')).replace(
   "import { loadPyodide } from './vendor/pyodide.mjs';",

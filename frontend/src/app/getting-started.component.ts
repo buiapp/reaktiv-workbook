@@ -176,7 +176,7 @@ export function tourPosition(
               (index() + 1) +
               ' of ' +
               steps().length
-            : 'Welcome to Reaktiv Workbook'
+            : 'Welcome to Data Workbook'
         }}</span
         ><button type="button" aria-label="Close getting started" (click)="finish()">×</button>
       </header>

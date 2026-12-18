@@ -10,22 +10,22 @@ function initialize() {
       indexURL: new URL('vendor/file-python/', self.location.href).href,
       convertNullToNone: true,
     });
-    const root = '/home/pyodide/reaktiv_workbook_files';
+    const root = '/home/pyodide/dataworkbook_files';
     python.FS.mkdirTree(root);
-    const response = await fetch('python/reaktiv_workbook_files/manifest.json', {
+    const response = await fetch('python/dataworkbook_files/manifest.json', {
       cache: 'no-store',
     });
     if (!response.ok) throw new Error('Could not load the Python file serializer manifest.');
     const { files } = await response.json();
     await Promise.all(
       files.map(async (file) => {
-        const module = await fetch(`python/reaktiv_workbook_files/${file}`, { cache: 'no-store' });
+        const module = await fetch(`python/dataworkbook_files/${file}`, { cache: 'no-store' });
         if (!module.ok)
           throw new Error(`Could not load the Python file serializer module ${file}.`);
         python.FS.writeFile(`${root}/${file}`, await module.text(), { encoding: 'utf8' });
       }),
     );
-    python.runPython('from reaktiv_workbook_files.file_api import serialize_document');
+    python.runPython('from dataworkbook_files.file_api import serialize_document');
     return python;
   })().catch((error) => {
     initialization = null;

@@ -1,6 +1,6 @@
 from dataclasses import replace
 import pytest
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument
 
 
 def result(snapshot, cell_id):

@@ -2,7 +2,7 @@
 target-version = "py312"
 line-length = 120
 # Workbook files are generated and import what any cell may use.
-extend-exclude = ["tests/fixtures", "examples", "**/*.sheet.py", "**/*.workbook.py", "python/reaktiv_workbook/web", "frontend"]
+extend-exclude = ["tests/fixtures", "examples", "**/*.sheet.py", "**/*.workbook.py", "python/dataworkbook/web", "frontend"]
 
 [lint]
 # Errors and pyflakes; style is left to the code's existing conventions.

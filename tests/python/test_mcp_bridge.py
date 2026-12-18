@@ -7,7 +7,7 @@ import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from reaktiv_workbook.mcp_bridge import (
+from dataworkbook.mcp_bridge import (
     CommandReply, LiveWorkbookBridge, WorkbookPresence, create_bridge_app,
 )
 
@@ -119,8 +119,8 @@ async def test_http_token_cors_schema_and_revocation():
 async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_hosts, request_host):
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
-    from reaktiv_workbook.api.serving import BackgroundServer
-    from reaktiv_workbook.mcp_server import create_live_http_app
+    from dataworkbook.api.serving import BackgroundServer
+    from dataworkbook.mcp_server import create_live_http_app
 
     server = BackgroundServer(create_live_http_app(TOKEN, host=bind_host, allowed_hosts=allowed_hosts))
     base = f'http://127.0.0.1:{server.port}'
@@ -167,7 +167,7 @@ async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_ho
                     guide_resource = next(item for item in resources.resources if item.name == 'workbook-authoring/SKILL.md')
                     resource = await client.read_resource(guide_resource.uri)
                     guide = resource.contents[0].text
-                    assert 'name: reaktiv-workbook-workbook-authoring' in guide
+                    assert 'name: dataworkbook-workbook-authoring' in guide
                     assert 'resize_worksheet' in guide
                     # The guide teaches the activation loop and the Plotly/Matplotlib recipes.
                     assert 'activate_packages' in guide
@@ -255,12 +255,12 @@ async def test_remote_http_mcp_auth_and_shared_app_routing(bind_host, allowed_ho
 
 
 def test_cli_starts_authenticated_http_by_default(monkeypatch):
-    from reaktiv_workbook.mcp_server import main
+    from dataworkbook.mcp_server import main
     import uvicorn
 
     calls = []
-    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', TOKEN)
-    monkeypatch.setattr('sys.argv', ['reaktiv-workbook-mcp', '--port', '9876'])
+    monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', TOKEN)
+    monkeypatch.setattr('sys.argv', ['dataworkbook-mcp', '--port', '9876'])
     monkeypatch.setattr(uvicorn, 'run', lambda app, **options: calls.append((app, options)))
     main()
     assert len(calls) == 1
@@ -272,9 +272,9 @@ def test_cli_starts_authenticated_http_by_default(monkeypatch):
     ['--transport', 'stdio'], ['--transport', 'streamable-http'], ['--root', '/tmp'], ['--live'],
 ])
 def test_cli_rejects_removed_mode_options(monkeypatch, arguments):
-    from reaktiv_workbook.mcp_server import main
+    from dataworkbook.mcp_server import main
 
-    monkeypatch.setattr('sys.argv', ['reaktiv-workbook-mcp', *arguments])
+    monkeypatch.setattr('sys.argv', ['dataworkbook-mcp', *arguments])
     with pytest.raises(SystemExit) as error:
         main()
     assert error.value.code == 2
@@ -285,22 +285,22 @@ def test_cli_rejects_removed_mode_options(monkeypatch, arguments):
     ('0.0.0.0', ['--allowed-host', '*']),
 ])
 def test_cli_binds_requested_interface(monkeypatch, bind_host, extra):
-    from reaktiv_workbook.mcp_server import main
+    from dataworkbook.mcp_server import main
     import uvicorn
 
     calls = []
-    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', TOKEN)
-    monkeypatch.setattr('sys.argv', ['reaktiv-workbook-mcp', '--host', bind_host, *extra])
+    monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', TOKEN)
+    monkeypatch.setattr('sys.argv', ['dataworkbook-mcp', '--host', bind_host, *extra])
     monkeypatch.setattr(uvicorn, 'run', lambda app, **options: calls.append(options))
     main()
     assert calls[0]['host'] == bind_host
 
 
 def test_wildcard_bind_requires_reachable_host(monkeypatch, capsys):
-    from reaktiv_workbook.mcp_server import main
+    from dataworkbook.mcp_server import main
 
-    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', TOKEN)
-    monkeypatch.setattr('sys.argv', ['reaktiv-workbook-mcp', '--host', '0.0.0.0'])
+    monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', TOKEN)
+    monkeypatch.setattr('sys.argv', ['dataworkbook-mcp', '--host', '0.0.0.0'])
     with pytest.raises(SystemExit) as error:
         main()
     assert error.value.code == 2
@@ -308,8 +308,8 @@ def test_wildcard_bind_requires_reachable_host(monkeypatch, capsys):
 
 
 def test_view_context_tracks_navigation_and_fresh_context_tool():
-    from reaktiv_workbook.mcp_bridge import ViewContext
-    from reaktiv_workbook.mcp_server import create_live_server
+    from dataworkbook.mcp_bridge import ViewContext
+    from dataworkbook.mcp_server import create_live_server
     context = ViewContext(windowFocused=True, lastFocusedAt='2026-11-04T12:00:00Z',
         view='notes', activePane=0, panes=[{'index': 0, 'view': 'notes', 'worksheet': 'Sheet1',
             'note': {'id': 'B1', 'name': 'overview', 'kind': 'markdown', 'title': 'Overview'}}],
@@ -351,8 +351,8 @@ def test_view_context_tracks_navigation_and_fresh_context_tool():
 async def test_skill_action_example_validates_and_runs_in_the_real_engine():
     import json
     import re
-    from reaktiv_workbook.mcp_server import authoring_guide
-    from reaktiv_workbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
+    from dataworkbook.mcp_server import authoring_guide
+    from dataworkbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
     guide = authoring_guide()
     snippet = re.search(r'```json\n(.*?)\n```', guide, re.DOTALL)
     assert snippet is not None
@@ -368,7 +368,7 @@ async def test_skill_action_example_validates_and_runs_in_the_real_engine():
 
 
 def test_any_server_host_origin_matching_preserves_explicit_origin():
-    from reaktiv_workbook.mcp_server import mcp_origin_allowed
+    from dataworkbook.mcp_server import mcp_origin_allowed
     assert mcp_origin_allowed('https://sheets.example', 'https://sheets.example')
     assert mcp_origin_allowed('http://[::1]:4200', None)
     assert not mcp_origin_allowed('https://sheets.example.evil', 'https://sheets.example')
@@ -376,8 +376,8 @@ def test_any_server_host_origin_matching_preserves_explicit_origin():
 
 
 def test_mcp_view_patch_preserves_metadata_merges_widgets_and_validates_markdown_intent():
-    from reaktiv_workbook import CellDefinition
-    from reaktiv_workbook.mcp_server import patch_cell_view, mcp_cell_definition
+    from dataworkbook import CellDefinition
+    from dataworkbook.mcp_server import patch_cell_view, mcp_cell_definition
     original = CellDefinition('A1', 'input', '7', name='amount', color='#cde7ae', view={
         'span': [2, 3], 'display': 'rendered', 'widget': {'type': 'number', 'min': 0, 'max': 20}})
     updated = patch_cell_view(original, {'widget': {'type': 'range', 'max': 100}})
@@ -401,7 +401,7 @@ def test_mcp_view_patch_preserves_metadata_merges_widgets_and_validates_markdown
 
 @pytest.mark.asyncio
 async def test_set_cell_view_routes_through_inspect_then_revision_protected_edit(monkeypatch):
-    from reaktiv_workbook.mcp_server import create_live_server
+    from dataworkbook.mcp_server import create_live_server
     bridge = LiveWorkbookBridge()
     calls = []
     async def request(workbook, operation, payload):
@@ -427,8 +427,8 @@ async def test_set_cell_view_routes_through_inspect_then_revision_protected_edit
 
 @pytest.mark.asyncio
 async def test_view_only_edit_preserves_live_values_and_does_not_rerun_input_initializers():
-    from reaktiv_workbook import CellDefinition, ReactiveWorkbook
-    from reaktiv_workbook.mcp_server import patch_cell_view
+    from dataworkbook import CellDefinition, ReactiveWorkbook
+    from dataworkbook.mcp_server import patch_cell_view
     initializers = []
     workbook = ReactiveWorkbook({'initializers': initializers})
     cells = [CellDefinition('A1', 'input', '(initializers.append(1), 7)[1]', name='amount'),
@@ -449,7 +449,7 @@ async def test_view_only_edit_preserves_live_values_and_does_not_rerun_input_ini
 
 @pytest.mark.asyncio
 async def test_set_cell_view_sampling_failure_preserves_successful_edit_without_retry(monkeypatch):
-    from reaktiv_workbook.mcp_server import create_live_server
+    from dataworkbook.mcp_server import create_live_server
     bridge = LiveWorkbookBridge()
     calls = []
     async def request(workbook, operation, payload):
@@ -470,7 +470,7 @@ async def test_set_cell_view_sampling_failure_preserves_successful_edit_without_
 @pytest.mark.asyncio
 async def test_management_and_visual_tools_forward_bounded_requests(monkeypatch):
     import base64
-    from reaktiv_workbook.mcp_server import create_live_server
+    from dataworkbook.mcp_server import create_live_server
     bridge = LiveWorkbookBridge()
     calls = []
 
@@ -507,7 +507,7 @@ async def test_management_and_visual_tools_forward_bounded_requests(monkeypatch)
 
 @pytest.mark.asyncio
 async def test_activate_packages_dispatches_the_session_restart_and_refuses_without_capability(monkeypatch):
-    from reaktiv_workbook.mcp_server import create_live_server
+    from dataworkbook.mcp_server import create_live_server
     bridge = LiveWorkbookBridge()
     calls = []
 
@@ -534,8 +534,8 @@ async def test_activate_packages_dispatches_the_session_restart_and_refuses_with
 
 
 def test_mcp_view_patch_accepts_opt_in_action_cancellation():
-    from reaktiv_workbook.model import CellDefinition
-    from reaktiv_workbook.mcp_server import patch_cell_view
+    from dataworkbook.model import CellDefinition
+    from dataworkbook.mcp_server import patch_cell_view
     button = CellDefinition("A1", "input", "0")
     updated = patch_cell_view(button, {"widget": {"type": "button", "action": "measure", "cancelWhileRunning": True}})
     assert updated.view["widget"]["cancelWhileRunning"] is True

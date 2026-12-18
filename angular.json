@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "reaktiv-workbook": {
+    "dataworkbook": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -46,7 +46,7 @@
               "elkjs/lib/elk.bundled.js",
               "extend"
             ],
-            "outputPath": "dist/reaktiv-workbook",
+            "outputPath": "dist/dataworkbook",
             "index": "frontend/src/index.html"
           },
           "configurations": {
@@ -85,10 +85,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "reaktiv-workbook:build:production"
+              "buildTarget": "dataworkbook:build:production"
             },
             "development": {
-              "buildTarget": "reaktiv-workbook:build:development"
+              "buildTarget": "dataworkbook:build:development"
             }
           },
           "defaultConfiguration": "development"

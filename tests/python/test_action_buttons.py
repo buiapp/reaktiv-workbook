@@ -1,12 +1,12 @@
 from dataclasses import replace
 import pytest
-from reaktiv_workbook import (
+from dataworkbook import (
     ActionDefinition,
     CellDefinition,
     ReactiveWorkbook,
     SheetDocument,
 )
-from reaktiv_workbook.model import move_cell_group, move_cells, verify_written_document
+from dataworkbook.model import move_cell_group, move_cells, verify_written_document
 
 
 def command_document():
@@ -75,7 +75,7 @@ async def test_buttons_are_configuration_and_invoke_with_distinct_arguments():
     try:
         doc = command_document()
         assert verify_written_document(doc.dumps(), doc.to_dict()) == []
-        assert SheetDocument.loads(doc.dumps()) == __import__("reaktiv_workbook.workbook_format", fromlist=["canonical_actions"]).canonical_actions(doc)
+        assert SheetDocument.loads(doc.dumps()) == __import__("dataworkbook.workbook_format", fromlist=["canonical_actions"]).canonical_actions(doc)
         snapshot = await w.load_document_async(doc)
         assert value(snapshot, "A1")["value"] == 1
         assert snapshot.actions[0]["status"] == "idle"
@@ -200,7 +200,7 @@ async def test_run_cancel_button_setting_survives_serialization_and_runtime():
 
 
 def test_run_cancel_setting_requires_boolean_and_action_button():
-    from reaktiv_workbook.widget_config import normalize_widget
+    from dataworkbook.widget_config import normalize_widget
     for widget in ({"type": "button", "action": "add", "cancelWhileRunning": "yes"}, {"type": "checkbox", "cancelWhileRunning": True}):
         with pytest.raises(ValueError, match="cancelWhileRunning"):
             normalize_widget(widget)

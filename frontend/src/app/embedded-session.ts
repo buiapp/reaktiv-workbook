@@ -3,7 +3,7 @@ import type { GraphResult, SheetDocument } from './sheet.types';
 export interface SessionEnvironment {
   /** Running in a uv sandbox built from the workbook's packages. */
   sandboxed: boolean;
-  /** `reaktiv-workbook edit` can restart this Python (in a sandbox; needs uv). */
+  /** `dataworkbook edit` can restart this Python (in a sandbox; needs uv). */
   restart: boolean;
   /** Declared packages that are not installed in this Python. */
   missing: string[];
@@ -43,7 +43,7 @@ export function linkedSession(search: string, hash: string, origin = globalThis.
 }
 
 /**
- * The agent (MCP) bridge started by `reaktiv-workbook edit --mcp`: share this workbook with it.
+ * The agent (MCP) bridge started by `dataworkbook edit --mcp`: share this workbook with it.
  * Like the session, it must be local; the pairing token comes in the fragment. The token is
  * long-lived, so the page removes it from the address (`withoutAgentToken`); after a reload the
  * pairing remembered for the same bridge is used instead.

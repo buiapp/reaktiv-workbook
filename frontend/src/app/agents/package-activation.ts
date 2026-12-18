@@ -7,7 +7,7 @@ import type { SessionEnvironment } from '../embedded-session';
  * host ports stay narrow so the routing is testable without the app or a kernel.
  */
 export interface PackageActivationHost {
-  /** The window is attached to a Python script started by reaktiv-workbook. */
+  /** The window is attached to a Python script started by dataworkbook. */
   embedded(): boolean;
   kernel(): KernelKind;
   sessionEnvironment(): SessionEnvironment | null;
@@ -43,9 +43,9 @@ export async function activateWorkbookPackages(host: PackageActivationHost): Pro
   const requested = [...host.declaredPackages()];
   if (host.embedded()) {
     // Mirrors the session's own refusal without a restart handoff (session.py):
-    // only `reaktiv-workbook edit` can restart its Python, and only with uv present.
+    // only `dataworkbook edit` can restart its Python, and only with uv present.
     if (!host.sessionEnvironment()?.restart)
-      throw new Error('This Python session cannot restart itself with the workbook packages (only reaktiv-workbook edit can, with uv available). Restart the owning script with the packages; agents never install into a live interpreter.');
+      throw new Error('This Python session cannot restart itself with the workbook packages (only dataworkbook edit can, with uv available). Restart the owning script with the packages; agents never install into a live interpreter.');
     const environment = await host.restartSessionWithPackages();
     if (!environment)
       return { requested, activated: [], missing: null, verified: false,

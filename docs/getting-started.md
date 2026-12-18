@@ -6,11 +6,11 @@ with a slider, and a check from the command line.
 ## 1. Create a workbook
 
 ```bash
-uvx reaktiv-workbook new savings.workbook.py
+uvx dataworkbook new savings.workbook.py
 ```
 
-(`uvx` runs it without installing; with `uv tool install reaktiv-workbook` or
-`pip install reaktiv-workbook`, the command is `reaktiv-workbook new savings.workbook.py`.)
+(`uvx` runs it without installing; with `uv tool install dataworkbook` or
+`pip install dataworkbook`, the command is `dataworkbook new savings.workbook.py`.)
 
 The editor opens in your browser. The command keeps running until you press Ctrl+C;
 closing the browser tab does not stop it.
@@ -73,9 +73,9 @@ read, diff and commit.
 Check it from the terminal. A workbook is not done until this passes:
 
 ```bash
-reaktiv-workbook check savings.workbook.py
-reaktiv-workbook evaluate savings.workbook.py --cell balance
-reaktiv-workbook evaluate savings.workbook.py --set deposit=900 --cell balance
+dataworkbook check savings.workbook.py
+dataworkbook evaluate savings.workbook.py --cell balance
+dataworkbook evaluate savings.workbook.py --set deposit=900 --cell balance
 ```
 
 ## Next
@@ -84,4 +84,4 @@ reaktiv-workbook evaluate savings.workbook.py --set deposit=900 --cell balance
   ([Charts and outputs](outputs.md)).
 - Add more controls: dropdowns, checkboxes, dates, buttons ([Controls](widgets.md)).
 - Explore the bundled examples: **Examples…** in the app, or
-  `reaktiv-workbook new --from budget`.
+  `dataworkbook new --from budget`.

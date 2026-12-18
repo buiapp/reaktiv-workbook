@@ -3,7 +3,7 @@ import asyncio
 from dataclasses import replace
 import pytest
 from reaktiv import ResourceStatus
-from reaktiv_workbook import CellDefinition as C, ReactiveWorkbook, SheetDocument
+from dataworkbook import CellDefinition as C, ReactiveWorkbook, SheetDocument
 
 
 def value(snapshot, cell_id):
@@ -114,7 +114,7 @@ async def test_native_and_app_loaders_use_one_parameter_snapshot(explicit):
     # Native model: change input during await, then inspect both request snapshots.
     namespace={'started':started,'release':release,'observed':observed,'__name__':'snapshot_test'}
     exec(text,namespace)
-    model_type=next(v for v in namespace.values() if isinstance(v,type) and bool(getattr(v, '__reaktiv_workbook__', None)))
+    model_type=next(v for v in namespace.values() if isinstance(v,type) and bool(getattr(v, '__dataworkbook__', None)))
     model=model_type()
     resource=model.Sheet1.loaded
     await asyncio.wait_for(started.wait(),2)
@@ -143,7 +143,7 @@ async def test_native_and_app_loaders_use_one_parameter_snapshot(explicit):
 
 
 def test_parameter_comments_survive_roundtrip_and_moves():
-    from reaktiv_workbook import move_cells
+    from dataworkbook import move_cells
     params='# Request inputs\nkey = A1\nreturn {"key": key}  # captured'
     document=SheetDocument(cells=(C('A1','input','3'),C('B1','resource','return params["key"]',params=params)))
     loaded=SheetDocument.loads(document.dumps())
@@ -164,7 +164,7 @@ async def test_explicit_loader_rejects_live_cell_reads():
 
 def test_authored_parameter_function_is_preserved_without_mode_metadata():
     source = """from reaktiv import ReactiveModel, field, resource
-from reaktiv_workbook import cell, sheet
+from dataworkbook import cell, sheet
 @sheet({"name": "Authored"})
 class Authored(ReactiveModel):
     enabled = cell("A1", field(False))

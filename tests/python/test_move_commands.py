@@ -1,10 +1,10 @@
 import json
 import pytest
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.model import SheetTab
-from reaktiv_workbook.moves import MoveConflict, MoveRejected, move_workbook
-from reaktiv_workbook.actions import ActionDefinition
-from reaktiv_workbook.sheets import ReferenceScope, iter_coordinate_references
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.model import SheetTab
+from dataworkbook.moves import MoveConflict, MoveRejected, move_workbook
+from dataworkbook.actions import ActionDefinition
+from dataworkbook.sheets import ReferenceScope, iter_coordinate_references
 
 
 def test_cached_analysis_resolves_each_scope_and_source_independently():
@@ -18,7 +18,7 @@ def test_cached_analysis_resolves_each_scope_and_source_independently():
 
 @pytest.mark.asyncio
 async def test_large_literal_move_is_sparse_does_not_analyze_buffer_or_initialize_again(monkeypatch):
-    import reaktiv_workbook.source_analysis as analysis
+    import dataworkbook.source_analysis as analysis
     source = '[' + ','.join(['255'] * 250000) + ']'
     w = ReactiveWorkbook()
     cells = [CellDefinition('A1','input',source,name='buffer'), CellDefinition('B1','markdown','Heading')]
@@ -92,7 +92,7 @@ async def test_cross_sheet_group_move_rewrites_references_widgets_and_action_bin
 
 @pytest.mark.asyncio
 async def test_browser_move_command_uses_the_same_live_implementation(monkeypatch):
-    import reaktiv_workbook.browser as browser
+    import dataworkbook.browser as browser
     w = ReactiveWorkbook()
     monkeypatch.setattr(browser,'_workbook',w)
     initial = json.loads(await browser.apply_model_async(json.dumps([
@@ -123,7 +123,7 @@ async def test_move_preserves_stopped_addresses_and_opaque_linked_override():
 
 @pytest.mark.asyncio
 async def test_runtime_literal_writes_prime_scope_independent_analysis():
-    from reaktiv_workbook.source_analysis import known_literal
+    from dataworkbook.source_analysis import known_literal
     w = ReactiveWorkbook()
     w.apply([CellDefinition('A1', 'input', 'None')])
     await w.set_input_values_async({'A1': list(range(1000))})
@@ -134,7 +134,7 @@ async def test_runtime_literal_writes_prime_scope_independent_analysis():
 
 @pytest.mark.parametrize('target', ['B1', 'B2', 'C3'])
 def test_group_move_rejects_positions_inside_an_existing_span(target):
-    from reaktiv_workbook.model import move_cell_group
+    from dataworkbook.model import move_cell_group
     cells = (CellDefinition('A1', 'input', '1', view={'span': [3, 3]}), CellDefinition('E1', 'input', '2'))
     with pytest.raises(ValueError, match='overlap'):
         move_cell_group(cells, ['E1'], 'E1', target)
@@ -142,7 +142,7 @@ def test_group_move_rejects_positions_inside_an_existing_span(target):
 
 
 def test_moving_tile_cannot_cover_filled_anchors_or_intersect_other_tiles():
-    from reaktiv_workbook.model import move_cell_group, move_cells
+    from dataworkbook.model import move_cell_group, move_cells
     for target in (CellDefinition('E3', 'input', '2'), CellDefinition('E2', 'input', '2', view={'span': [2, 2]})):
         cells = (CellDefinition('A1', 'input', '1', view={'span': [3, 3]}), target)
         for move in (lambda: move_cells(cells, 'A1', 'C1'), lambda: move_cell_group(cells, ['A1'], 'A1', 'C1')):
@@ -151,14 +151,14 @@ def test_moving_tile_cannot_cover_filled_anchors_or_intersect_other_tiles():
 
 
 def test_group_move_vacates_its_old_footprints_and_allows_adjacent_edges():
-    from reaktiv_workbook.model import move_cell_group
+    from dataworkbook.model import move_cell_group
     cells = (CellDefinition('A1', 'input', '1', view={'span': [2, 2]}), CellDefinition('C1', 'input', '2'))
     moved = move_cell_group(cells, ['A1', 'C1'], 'A1', 'B1')
     assert {cell.id for cell in moved} == {'B1', 'D1'}
 
 
 def test_span_collisions_are_sheet_scoped_and_swaps_use_both_final_footprints():
-    from reaktiv_workbook.model import move_cell_group, move_cells
+    from dataworkbook.model import move_cell_group, move_cells
     cells = (CellDefinition('A1', 'input', '1'), CellDefinition('Other!A1', 'input', '2', view={'span': [3, 3]}))
     with pytest.raises(ValueError, match='overlap'):
         move_cell_group(cells, ['A1'], 'A1', 'Other!B2', ['Sheet1', 'Other'])
@@ -260,7 +260,7 @@ async def test_move_expands_grid_for_full_tile_span_without_reinitializing_input
 
 @pytest.mark.asyncio
 async def test_browser_consolidates_pages_across_sheets_and_preserves_scoped_links(monkeypatch):
-    import reaktiv_workbook.browser as browser
+    import dataworkbook.browser as browser
 
     w = ReactiveWorkbook()
     monkeypatch.setattr(browser, '_workbook', w)

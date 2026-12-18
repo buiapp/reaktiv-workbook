@@ -4,8 +4,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-from reaktiv_workbook.file_api import serialize_document
-from reaktiv_workbook.model import SheetDocument, verify_written_document
+from dataworkbook.file_api import serialize_document
+from dataworkbook.model import SheetDocument, verify_written_document
 
 
 def document():
@@ -43,16 +43,16 @@ def test_serialization_reports_code_errors_before_returning_a_saveable_file():
 
 
 def test_file_package_has_no_runtime_or_third_party_dependencies():
-    root = Path(__file__).parents[2] / "python" / "reaktiv_workbook"
+    root = Path(__file__).parents[2] / "python" / "dataworkbook"
     script = '''
 import sys, types, json
-package = types.ModuleType('reaktiv_workbook_files')
+package = types.ModuleType('dataworkbook_files')
 package.__path__ = [sys.argv[1]]
-sys.modules['reaktiv_workbook_files'] = package
-from reaktiv_workbook_files.file_api import serialize_document_json
+sys.modules['dataworkbook_files'] = package
+from dataworkbook_files.file_api import serialize_document_json
 result = json.loads(serialize_document_json(sys.stdin.read()))
 assert result['problems'] == [], result
-assert not {'numpy', 'reaktiv', 'reaktiv_workbook.workbook'} & sys.modules.keys()
+assert not {'numpy', 'reaktiv', 'dataworkbook.workbook'} & sys.modules.keys()
 '''
     subprocess.run([sys.executable, "-S", "-c", script, str(root)], input=json.dumps(document()), text=True, check=True)
 
@@ -129,7 +129,7 @@ def test_static_serialization_rejects_zoom_below_ten_percent():
 
 
 def test_inspection_reports_python_source_version_without_executing_user_code():
-    from reaktiv_workbook.file_api import inspect_document
+    from dataworkbook.file_api import inspect_document
     legacy = Path(__file__).parents[1] / 'fixtures/workbooks/legacy/model-actions.app.sheet.py'
     source = legacy.read_text()
     parsed = inspect_document(source)

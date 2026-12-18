@@ -1,5 +1,5 @@
 from dataclasses import replace
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook
+from dataworkbook import CellDefinition, ReactiveWorkbook
 
 
 def value(snapshot, id):

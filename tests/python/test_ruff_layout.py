@@ -8,7 +8,7 @@ import shutil
 import subprocess
 
 import pytest
-from reaktiv_workbook import SheetDocument
+from dataworkbook import SheetDocument
 
 ROOT = Path(__file__).parents[2]
 RUFF = shutil.which('ruff') or (str(Path(__file__).parents[2] / '.venv/bin/ruff') if (ROOT / '.venv/bin/ruff').exists() else None)

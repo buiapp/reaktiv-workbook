@@ -164,7 +164,7 @@ const SNAPSHOT_VALUE_LIMIT = 20_000;
 /**
  * Outputs worth keeping to read notes without running the graph: displays, tables,
  * plots, and image artifacts; large raw values are dropped. Mirrors
- * `make_snapshot` in python/reaktiv_workbook/model.py.
+ * `make_snapshot` in python/dataworkbook/model.py.
  */
 export function makeSnapshot(graph: Pick<GraphResult, 'cells' | 'dependencies' | 'widgetDependencies' | 'sourceDependencies' | 'dependencyStates'>, savedAt = new Date()): SheetSnapshot {
   return {

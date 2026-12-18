@@ -28,8 +28,8 @@ export function renderPathWidget(
     ? "Paths must be inside the workbook's folder."
     : host.pickPath
       ? 'The path must be accessible to your Python kernel.'
-      : 'Enter a path accessible to your Python kernel. Browse… needs a workbook opened with reaktiv-workbook edit.';
-  button.title = host.pickPath ? `Choose ${kind}` : 'Browsing needs a workbook opened with reaktiv-workbook edit';
+      : 'Enter a path accessible to your Python kernel. Browse… needs a workbook opened with dataworkbook edit.';
+  button.title = host.pickPath ? `Choose ${kind}` : 'Browsing needs a workbook opened with dataworkbook edit';
   const error = document.createElement('span'); error.className = 'rw-action-error';
   error.id = `rw-path-error-${++nextId}`;
   error.setAttribute('role', 'alert'); error.hidden = true;

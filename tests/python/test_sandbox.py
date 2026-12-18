@@ -7,10 +7,10 @@ import stat
 import sys
 
 import pytest
-from reaktiv_workbook import CellDefinition, SheetDocument
-from reaktiv_workbook.commands import build_parser, command_main, sandbox_arguments
-from reaktiv_workbook import sandbox
-from reaktiv_workbook.sandbox import SandboxError, normalize_packages, sandbox_command
+from dataworkbook import CellDefinition, SheetDocument
+from dataworkbook.commands import build_parser, command_main, sandbox_arguments
+from dataworkbook import sandbox
+from dataworkbook.sandbox import SandboxError, normalize_packages, sandbox_command
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def test_command_installs_declared_packages_and_this_workbook(workbook: Path) ->
     assert command[:4] == ["uv", "run", "--isolated", "--no-project"]
     assert command[command.index("--python") + 1] == f"{sys.version_info.major}.{sys.version_info.minor}"
     separator = command.index("--")
-    assert command[separator:] == ["--", "reaktiv-workbook", "check", str(workbook)]
+    assert command[separator:] == ["--", "dataworkbook", "check", str(workbook)]
     options = command[:separator]
     # Declared packages, trimmed and de-duplicated; base packages are not repeated.
     packages = [options[i + 1] for i, value in enumerate(options) if value == "--with"]
@@ -121,7 +121,7 @@ def test_sandboxed_command_returns_the_child_exit_code(workbook: Path, fake_uv: 
     assert command_main(["check", str(workbook), "--sandbox"]) == 1
     recorded = json.loads(fake_uv.read_text())
     assert recorded[:3] == ["run", "--isolated", "--no-project"]
-    assert recorded[recorded.index("--"):] == ["--", "reaktiv-workbook", "check", str(workbook)]
+    assert recorded[recorded.index("--"):] == ["--", "dataworkbook", "check", str(workbook)]
 
 
 def test_missing_uv_and_invalid_requirements_fail_before_running(
@@ -172,13 +172,13 @@ def test_an_editor_session_restarts_in_a_sandbox_with_its_packages(
     script.write_text(
         f"#!{sys.executable}\n"
         "import json, os, sys\n"
-        "from reaktiv_workbook import SheetDocument\n"
+        "from dataworkbook import SheetDocument\n"
         f"calls = open({str(record)!r}, 'a+')\n"
         "calls.seek(0); first = not calls.read()\n"
-        "calls.write(json.dumps({'args': sys.argv[1:], 'token': os.environ['REAKTIV_WORKBOOK_SESSION_TOKEN']}) + '\\n')\n"
+        "calls.write(json.dumps({'args': sys.argv[1:], 'token': os.environ['DATAWORKBOOK_SESSION_TOKEN']}) + '\\n')\n"
         "calls.close()\n"
         "if first:\n"
-        "    SheetDocument(name='Declared', packages=('tabulate',)).save(os.environ['REAKTIV_WORKBOOK_HANDOFF'])\n"
+        "    SheetDocument(name='Declared', packages=('tabulate',)).save(os.environ['DATAWORKBOOK_HANDOFF'])\n"
         "    raise SystemExit(75)\n"
         "raise SystemExit(0)\n"
     )
@@ -196,7 +196,7 @@ def test_an_editor_session_restarts_in_a_sandbox_with_its_packages(
 
 
 def test_the_session_restart_request_hands_over_the_editor_workbook(workbook: Path) -> None:
-    from reaktiv_workbook.session import WorkbookSession
+    from dataworkbook.session import WorkbookSession
     with WorkbookSession(workbook) as session:
         received: list[SheetDocument] = []
         with pytest.raises(RuntimeError, match="restart this script yourself"):

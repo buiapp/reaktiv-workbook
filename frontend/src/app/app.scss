@@ -77,16 +77,17 @@ select {
 }
 
 .brand-mark {
-  display: grid;
+  flex: none;
   width: 26px;
   height: 26px;
-  place-items: center;
-  border-radius: 7px;
-  color: light-dark(#172103, #dbe7c9);
-  background: var(--lime);
-  font-size: 13px;
-  font-weight: 750;
-  box-shadow: none;
+
+  rect {
+    fill: #202622;
+  }
+
+  path {
+    fill: #c7f36b;
+  }
 }
 
 .brand-name {

@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import psutil
 
-from reaktiv_workbook.resource_usage import ProcessUsage
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook.resource_usage import ProcessUsage
+from dataworkbook.runtime import RuntimeServer
 
 
 def test_cpu_samples_are_cached_and_can_exceed_one_core(monkeypatch):

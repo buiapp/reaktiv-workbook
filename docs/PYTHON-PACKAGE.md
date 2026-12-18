@@ -1,4 +1,4 @@
-# Reaktiv Workbook
+# Data Workbook
 
 A reactive Python workbook with notes, spreadsheet cells, plots, widgets, and a browser IDE.
 Workbooks are ordinary `.workbook.py` files (older `.sheet.py` files open too). Python 3.12 or newer is required.
@@ -6,9 +6,9 @@ Workbooks are ordinary `.workbook.py` files (older `.sheet.py` files open too). 
 ![A note with sliders, live numbers and a chart next to the cells it is computed from](https://raw.githubusercontent.com/buiapp/reaktiv-workbook/main/docs/screenshot.jpg)
 
 ```bash
-pip install reaktiv-workbook plotly
-reaktiv-workbook new --from welcome        # a guided tour of the ideas
-reaktiv-workbook edit analysis.workbook.py
+pip install dataworkbook plotly
+dataworkbook new --from welcome        # a guided tour of the ideas
+dataworkbook edit analysis.workbook.py
 ```
 
 `new` creates a workbook (blank, or a copy of a bundled example with `--from`) and opens it.
@@ -16,15 +16,15 @@ reaktiv-workbook edit analysis.workbook.py
 No Node installation or separately started server is needed.
 
 ```bash
-reaktiv-workbook new                          # create untitled.workbook.py and open it
-reaktiv-workbook new --from welcome           # start from a bundled example (the guided tour)
-reaktiv-workbook edit                         # open/create untitled.workbook.py
-reaktiv-workbook edit analysis.workbook.py --port 8765
-reaktiv-workbook run analysis.workbook.py        # interactive views, without authoring
-reaktiv-workbook run analysis.workbook.py --headless
-reaktiv-workbook check analysis.workbook.py
-reaktiv-workbook evaluate analysis.workbook.py --cell total
-reaktiv-workbook export analysis.workbook.py ./exports
+dataworkbook new                          # create untitled.workbook.py and open it
+dataworkbook new --from welcome           # start from a bundled example (the guided tour)
+dataworkbook edit                         # open/create untitled.workbook.py
+dataworkbook edit analysis.workbook.py --port 8765
+dataworkbook run analysis.workbook.py        # interactive views, without authoring
+dataworkbook run analysis.workbook.py --headless
+dataworkbook check analysis.workbook.py
+dataworkbook evaluate analysis.workbook.py --cell total
+dataworkbook export analysis.workbook.py ./exports
 ```
 
 The CLI owns the local server. Stop it with Ctrl+C. Closing the browser does not stop it.
@@ -42,7 +42,7 @@ Or let the CLI install the packages a workbook declares into an environment of i
 (requires [uv](https://docs.astral.sh/uv/)):
 
 ```bash
-reaktiv-workbook edit analysis.workbook.py --sandbox
+dataworkbook edit analysis.workbook.py --sandbox
 ```
 
 Without `--sandbox`, a workbook that declares packages missing here names them; in a
@@ -53,7 +53,7 @@ like are declared by the workbooks that use them.
 Coding agents can work on the open workbook through MCP:
 
 ```bash
-reaktiv-workbook edit analysis.workbook.py --mcp
+dataworkbook edit analysis.workbook.py --mcp
 ```
 
 The server listens only on loopback, uses a per-session bearer token, and prints its
@@ -62,9 +62,12 @@ ordinary Python, including enabled effects on startup. Requirements written in a
 workbook are installed only with `--sandbox`.
 
 `python analysis.workbook.py` continues to evaluate the workbook; it never launches the
-server or IDE through its generated entry point. `reaktiv-workbook FILE --check` and the
+server or IDE through its generated entry point. `dataworkbook FILE --check` and the
 other evaluator options work as well.
 
 Built on [`reaktiv`](https://pypi.org/project/reaktiv/) (0.25 or later), the signal library.
+
+Data Workbook was called Reaktiv Workbook (`reaktiv-workbook`) before. Workbooks that
+import `reaktiv_workbook` keep running, and the `reaktiv-workbook` commands still work.
 
 This is an early release (0.1). Keep important workbooks under version control.

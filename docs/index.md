@@ -1,4 +1,4 @@
-# Reaktiv Workbook
+# Data Workbook
 
 A spreadsheet where every cell is Python. Change an input and every value, chart and
 paragraph that depends on it updates; nothing else reruns.
@@ -17,14 +17,14 @@ A workbook is one plain Python file, `name.workbook.py`. Explore it in four ways
 Try it without installing, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uvx reaktiv-workbook new --from welcome     # a guided tour
+uvx dataworkbook new --from welcome     # a guided tour
 ```
 
-Or install the `reaktiv-workbook` command:
+Or install the `dataworkbook` command:
 
 ```bash
-uv tool install reaktiv-workbook            # or: pip install reaktiv-workbook
-reaktiv-workbook new --from welcome
+uv tool install dataworkbook            # or: pip install dataworkbook
+dataworkbook new --from welcome
 ```
 
 Python 3.12 or newer. The editor opens in your browser; nothing else to install.

@@ -13,7 +13,7 @@ describe('MCP server information', () => {
     expect(host.querySelector('h2')?.textContent).toContain('MCP server');
     expect(host.querySelector('[aria-label="MCP server information"]')?.textContent).toContain('http://127.0.0.1:8766');
     expect(host.querySelector('[aria-label="MCP server information"]')?.textContent).toContain('Not checked');
-    expect(host.querySelector('[aria-label="MCP server setup"]')?.textContent).toContain('reaktiv-workbook-mcp --port');
+    expect(host.querySelector('[aria-label="MCP server setup"]')?.textContent).toContain('dataworkbook-mcp --port');
     fixture.componentRef.setInput('shared', true);
     fixture.componentRef.setInput('status', 'Connected');
     fixture.detectChanges();
@@ -36,7 +36,7 @@ describe('Pairing token controls and OpenCode configuration', () => {
     component.share();
     expect(apply).toHaveBeenCalledWith({ endpoint: 'http://192.0.2.10:8766', token: component.token });
     expect(component.mcpUrl()).toBe('http://192.0.2.10:8766/mcp');
-    expect(JSON.parse(component.openCodeConfiguration()).mcp.servers['reaktiv-workbook'].url).toBe(component.mcpUrl());
+    expect(JSON.parse(component.openCodeConfiguration()).mcp.servers['dataworkbook'].url).toBe(component.mcpUrl());
     component.endpoint = '0.0.0.0';
     component.share();
     expect(apply).toHaveBeenCalledOnce();
@@ -78,11 +78,11 @@ describe('Pairing token controls and OpenCode configuration', () => {
     const component = fixture.componentInstance;
     component.endpoint = 'http://127.0.0.1:9876';
     const configuration = JSON.parse(component.openCodeConfiguration());
-    expect(configuration.mcp.servers['reaktiv-workbook']).toEqual({
+    expect(configuration.mcp.servers['dataworkbook']).toEqual({
       type: 'remote', url: 'http://127.0.0.1:9876/mcp', oauth: false,
       timeout: { execution: 65000 }, headers: { Authorization: 'Bearer ' + component.token },
     });
-    expect(configuration.mcp.servers['reaktiv-workbook'].command).toBeUndefined();
+    expect(configuration.mcp.servers['dataworkbook'].command).toBeUndefined();
     const write = vi.fn(async () => undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText: write } });
     try {

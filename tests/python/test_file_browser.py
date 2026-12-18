@@ -7,9 +7,9 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 import pytest
-from reaktiv_workbook import CellDefinition, SheetDocument, WorkbookSession
-from reaktiv_workbook import file_browser
-from reaktiv_workbook.file_browser import list_directory
+from dataworkbook import CellDefinition, SheetDocument, WorkbookSession
+from dataworkbook import file_browser
+from dataworkbook.file_browser import list_directory
 
 
 def connection(session: WorkbookSession) -> tuple[str, str]:

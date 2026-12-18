@@ -10,11 +10,11 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 import pytest
-from reaktiv_workbook import ActionDefinition, CellDefinition, SheetDocument, SheetSession
-from reaktiv_workbook.cli import main as evaluate
-from reaktiv_workbook.commands import command_main
-from reaktiv_workbook import standalone
-from reaktiv_workbook.session_assets import read_assets, write_assets
+from dataworkbook import ActionDefinition, CellDefinition, SheetDocument, SheetSession
+from dataworkbook.cli import main as evaluate
+from dataworkbook.commands import command_main
+from dataworkbook import standalone
+from dataworkbook.session_assets import read_assets, write_assets
 
 
 @pytest.fixture
@@ -90,7 +90,7 @@ def test_generated_workbook_entrypoint_cannot_launch_ui(workbook, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail('Workbook execution must never dispatch a UI command')
     monkeypatch.setattr(standalone, 'serve_workbook', forbidden)
-    monkeypatch.setattr('reaktiv_workbook.cli.command_main', forbidden)
+    monkeypatch.setattr('dataworkbook.cli.command_main', forbidden)
     monkeypatch.setattr('sys.argv', [str(workbook), 'edit'])
     with pytest.raises(SystemExit) as result:
         runpy.run_path(str(workbook), run_name='__main__')
@@ -184,7 +184,7 @@ def test_session_assets_round_trip_and_session_save(workbook):
 
 
 def test_new_workbooks_use_the_workbook_suffix_and_sheet_files_keep_working(tmp_path, monkeypatch):
-    from reaktiv_workbook.model import is_workbook_filename, workbook_stem
+    from dataworkbook.model import is_workbook_filename, workbook_stem
 
     root = tmp_path / 'web'
     root.mkdir()
@@ -218,8 +218,8 @@ def test_edit_without_a_file_keeps_an_existing_legacy_default(tmp_path, monkeypa
 
 
 def test_edit_mcp_serves_an_authenticated_bridge_linked_from_the_editor(workbook, monkeypatch):
-    from reaktiv_workbook.agent_bridge import AgentBridge
-    from reaktiv_workbook.standalone import with_agent_bridge
+    from dataworkbook.agent_bridge import AgentBridge
+    from dataworkbook.standalone import with_agent_bridge
 
     editor = 'http://127.0.0.1:4321/?session=http%3A%2F%2F127.0.0.1%3A4321#token=abc'
     server = AgentBridge(0, 'http://127.0.0.1:4321')
@@ -247,7 +247,7 @@ def test_edit_mcp_serves_an_authenticated_bridge_linked_from_the_editor(workbook
     monkeypatch.setattr(standalone, 'serve_workbook', lambda path, **kwargs: calls.append(kwargs) or 0)
     assert command_main(['edit', str(workbook), '--headless', '--mcp', '--mcp-port', '0']) == 0
     assert calls[-1]['mcp_port'] == 0
-    from reaktiv_workbook.commands import build_parser, sandbox_arguments
+    from dataworkbook.commands import build_parser, sandbox_arguments
     rebuilt = sandbox_arguments(build_parser().parse_args(['edit', str(workbook), '--mcp', '--sandbox']))
     assert rebuilt[-3:] == ['--mcp', '--mcp-port', '8766']
 
@@ -299,7 +299,7 @@ def test_new_from_an_example_copies_it_next_to_the_user(tmp_path, web_root, monk
 
 
 def test_missing_packages_offer_a_sandbox_in_a_terminal(tmp_path, monkeypatch, capsys):
-    from reaktiv_workbook import sandbox
+    from dataworkbook import sandbox
 
     assert sandbox.missing_packages(['numpy>=1', 'no-such-package-xyz[extra]>=2', 'no-such-package-xyz', ' ']) == ['no-such-package-xyz']
     path = tmp_path / 'needs.workbook.py'

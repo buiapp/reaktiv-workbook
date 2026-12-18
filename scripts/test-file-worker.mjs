@@ -111,7 +111,7 @@ const sourceOnly = await request(7, {...document, saveOutputs:false});
 assert.equal(sourceOnly.error, undefined);
 assert.equal(sourceOnly.result.problems.length, 0);
 python.globals.set('_saved_source',sourceOnly.result.source);
-assert.equal(python.runPython("from reaktiv_workbook_files.model import SheetDocument\nSheetDocument.loads(_saved_source).save_outputs"),false);
+assert.equal(python.runPython("from dataworkbook_files.model import SheetDocument\nSheetDocument.loads(_saved_source).save_outputs"),false);
 python.globals.delete('_saved_source');
 const large = await request(5, {
   ...document, actions: [], sheets: [],

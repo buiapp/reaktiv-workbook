@@ -1,9 +1,9 @@
-import reaktiv_workbook.workbook_format as format_module
+import dataworkbook.workbook_format as format_module
 from dataclasses import replace
 import ast
 
-from reaktiv_workbook import CellDefinition, SheetDocument
-from reaktiv_workbook.model import verify_written_document
+from dataworkbook import CellDefinition, SheetDocument
+from dataworkbook.model import verify_written_document
 
 
 def document(source='1'):
@@ -64,7 +64,7 @@ def test_pass_written_by_user_is_not_removed():
 
 
 def test_generated_error_on_second_sheet_reports_qualified_cell():
-    from reaktiv_workbook.model import SheetTab
+    from dataworkbook.model import SheetTab
     doc = SheetDocument(cells=(CellDefinition('A13','input','1',name='voltage'),
         CellDefinition('Other!A13','input','2',name='voltage')), sheets=(SheetTab('Other'),))
     broken = doc.dumps().replace('voltage = cell("A13", field(2), label="voltage")',

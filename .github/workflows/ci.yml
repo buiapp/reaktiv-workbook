@@ -67,14 +67,14 @@ jobs:
       - name: Smoke-test the wheels in a clean environment
         run: |
           uv venv /tmp/smoke --python 3.12
-          uv pip install --python /tmp/smoke/bin/python release/python/*.whl release/dataworkbook/*.whl
+          uv pip install --python /tmp/smoke/bin/python release/python/*.whl release/reaktiv-workbook/*.whl
           /tmp/smoke/bin/python scripts/test-python-package.py
-          /tmp/smoke/bin/python -c "import dataworkbook, reaktiv_workbook"
+          /tmp/smoke/bin/python -c "import dataworkbook, reaktiv_workbook; assert reaktiv_workbook.model.SheetDocument is dataworkbook.model.SheetDocument"
       - uses: actions/upload-artifact@v4
         with:
           name: python-package
           path: release/python/
       - uses: actions/upload-artifact@v4
         with:
-          name: dataworkbook-package
-          path: release/dataworkbook/
+          name: reaktiv-workbook-package
+          path: release/reaktiv-workbook/

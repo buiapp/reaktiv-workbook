@@ -8,7 +8,7 @@ Describe the cells and let the package write the file. Sources use labels, exact
 you would type them in the app:
 
 ```python
-from reaktiv_workbook import CellDefinition as C, SheetDocument
+from dataworkbook import CellDefinition as C, SheetDocument
 
 document = SheetDocument(
     name="Savings plan",
@@ -32,7 +32,7 @@ document.save("savings.workbook.py")
 | `imports=("import pandas as pd",)` | Imports for every cell |
 | `code="def money(x): ..."` | Shared code |
 | `variables={"REGION": "EU"}` | Environment variables (`env["REGION"]`) |
-| `sheets=(SheetTab("Budget"),)` | More sheets (`from reaktiv_workbook.model import SheetTab`); their cell ids look like `"Budget!A1"` |
+| `sheets=(SheetTab("Budget"),)` | More sheets (`from dataworkbook.model import SheetTab`); their cell ids look like `"Budget!A1"` |
 | `save_outputs=False` | Don't save the outputs snapshot |
 
 Presentation goes in `view`:
@@ -49,7 +49,7 @@ C("E1", "markdown", "Inputs are on the left.",
 Widget types: `number`, `range`, `checkbox`, `select`, `radio`, `text`, `textarea`,
 `date`, `list`, `multiselect`, `file`, `folder`, `button`.
 
-Then check the result: `reaktiv-workbook check savings.workbook.py`.
+Then check the result: `dataworkbook check savings.workbook.py`.
 
 ## Run a workbook in a script
 
@@ -57,7 +57,7 @@ Then check the result: `reaktiv-workbook check savings.workbook.py`.
 can open the editor on the same running model.
 
 ```python
-from reaktiv_workbook import WorkbookSession
+from dataworkbook import WorkbookSession
 
 with WorkbookSession.load("pricing.workbook.py") as session:
     print(session.values.total())             # read

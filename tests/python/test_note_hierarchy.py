@@ -1,5 +1,5 @@
 import pytest
-from reaktiv_workbook.model import CellDefinition, SheetDocument, SheetTab, FORMAT_NAME, FORMAT_VERSION, verify_written_document
+from dataworkbook.model import CellDefinition, SheetDocument, SheetTab, FORMAT_NAME, FORMAT_VERSION, verify_written_document
 
 
 def test_note_hierarchy_survives_both_file_and_json_boundaries():

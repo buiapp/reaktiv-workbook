@@ -3,9 +3,10 @@
 # Compiled output
 /dist
 /frontend/public/python/reaktiv
-/frontend/public/python/reaktiv_workbook
-/frontend/public/python/reaktiv_workbook_files
+/frontend/public/python/dataworkbook
+/frontend/public/python/dataworkbook_files
 /frontend/public/vendor
+/frontend/public/build-info.js
 /frontend/public/examples
 /tmp
 /out-tsc
@@ -54,7 +55,7 @@ Thumbs.db
 /release
 
 # Generated Python distribution assets
-/python/reaktiv_workbook/web/
+/python/dataworkbook/web/
 /python/*.egg-info/
 /build/
 

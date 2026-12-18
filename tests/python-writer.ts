@@ -8,14 +8,14 @@ import type { WorkbookSource } from '../frontend/src/app/workbook-source.service
 export function serializeResult(document: SheetDocument): WorkbookSource {
   const script = `
 import sys, types, json
-package = types.ModuleType('reaktiv_workbook_files')
+package = types.ModuleType('dataworkbook_files')
 package.__path__ = [sys.argv[1]]
-sys.modules['reaktiv_workbook_files'] = package
-from reaktiv_workbook_files.file_api import serialize_document_json
+sys.modules['dataworkbook_files'] = package
+from dataworkbook_files.file_api import serialize_document_json
 print(serialize_document_json(sys.stdin.read()))
 `;
   return JSON.parse(
-    execFileSync('python3', ['-c', script, resolve('python/reaktiv_workbook')], {
+    execFileSync('python3', ['-c', script, resolve('python/dataworkbook')], {
       input: JSON.stringify(document),
       encoding: 'utf8',
       maxBuffer: 8 * 1024 * 1024,

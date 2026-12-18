@@ -1866,7 +1866,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-name')?.textContent).toContain('Reaktiv Workbook');
+    expect(compiled.querySelector('.brand-name')?.textContent).toContain('Data Workbook');
     expect(compiled.querySelector('.document-name')?.textContent).toContain('Financial model');
     expect(compiled.textContent).not.toContain('Browser workspace');
     expect(compiled.querySelector('.top-actions')?.textContent).not.toContain('Apply to graph');
@@ -5324,7 +5324,7 @@ describe('App start', () => {
       (title) => title.textContent,
     );
     // Grouped from a first look to complete apps, starting with the welcome workbook.
-    expect(examples[0]).toBe('Welcome to Reaktiv Workbook');
+    expect(examples[0]).toBe('Welcome to Data Workbook');
     expect([...compiled.querySelectorAll('app-getting-started .example-level')].map(level => level.textContent))
       .toEqual(['Start here', 'Simple', 'Useful', 'Impressive']);
     expect(compiled.querySelector('app-getting-started footer')?.textContent).toContain(

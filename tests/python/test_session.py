@@ -6,7 +6,7 @@ from urllib.parse import urlsplit, parse_qs
 from urllib.error import HTTPError
 from concurrent.futures import ThreadPoolExecutor
 import pytest
-from reaktiv_workbook import CellDefinition, SheetDocument, SheetSession
+from dataworkbook import CellDefinition, SheetDocument, SheetSession
 
 
 @pytest.fixture
@@ -325,7 +325,7 @@ def test_live_move_command_updates_script_document_and_session_revision(workbook
 
 
 def test_editor_can_save_without_building_or_writing_output_snapshot(workbook_path, monkeypatch):
-    from reaktiv_workbook import session as session_module
+    from dataworkbook import session as session_module
     sidecar = Path(str(workbook_path) + ".snapshot.json")
     with SheetSession.load(workbook_path) as session:
         session.save()
@@ -346,7 +346,7 @@ def test_editor_can_save_without_building_or_writing_output_snapshot(workbook_pa
 
 def test_script_save_honors_and_preserves_workbook_snapshot_preference(workbook_path, monkeypatch):
     from dataclasses import replace
-    from reaktiv_workbook import session as session_module
+    from dataworkbook import session as session_module
     replace(SheetDocument.load(workbook_path), save_outputs=False).save(workbook_path)
 
     def forbidden(*args, **kwargs):
@@ -386,7 +386,7 @@ def test_resource_cancel_bypasses_the_session_gate(workbook_path):
 
 def test_live_widget_input_bypasses_session_gate_and_preserves_script_owner(workbook_path):
     import time
-    from reaktiv_workbook import ActionDefinition
+    from dataworkbook import ActionDefinition
     document = SheetDocument.load(workbook_path)
     replace(document, actions=(ActionDefinition('measure', 'async def measure(self):\n    import asyncio\n    await asyncio.sleep(10)'),)).save(workbook_path)
     with SheetSession.load(workbook_path) as session, ThreadPoolExecutor() as pool:

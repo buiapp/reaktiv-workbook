@@ -5,10 +5,10 @@ import asyncio
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from reaktiv_workbook.api import KernelSettings, create_app
-from reaktiv_workbook.api.dependencies import get_runtime
-from reaktiv_workbook.model import CellDefinition
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook.api import KernelSettings, create_app
+from dataworkbook.api.dependencies import get_runtime
+from dataworkbook.model import CellDefinition
+from dataworkbook.runtime import RuntimeServer
 
 TOKEN = "s3cret"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -200,7 +200,7 @@ def test_the_kernel_stops_when_the_app_goes_away_even_while_a_cell_never_ends():
     import urllib.request
 
     process = subprocess.Popen(
-        [sys.executable, "-m", "reaktiv_workbook.server", "--port", "0", "--token", TOKEN, "--exit-on-stdin-eof"],
+        [sys.executable, "-m", "dataworkbook.server", "--port", "0", "--token", TOKEN, "--exit-on-stdin-eof"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -232,7 +232,7 @@ def _ignore_errors(function, *args, **kwargs):
 
 @pytest.mark.asyncio
 async def test_actions_execute_and_cancel_outside_the_workbook_lock(runtime):
-    from reaktiv_workbook import ActionDefinition
+    from dataworkbook import ActionDefinition
     methods=[ActionDefinition('add','def add(self, quantity: int = 2):\n    self.count.set(self.count() + quantity)\n    return self.count()',references={'count':'A1'}),
              ActionDefinition('wait','async def wait(self):\n    self.count.set(99)\n    await asyncio.sleep(100)',references={'count':'A1'})]
     async with client_for(kernel(runtime)) as client:
@@ -316,7 +316,7 @@ async def test_apply_reports_separate_python_stages(runtime):
 
 @pytest.mark.asyncio
 async def test_default_limit_opens_and_applies_a_workbook_larger_than_10mb(runtime):
-    from reaktiv_workbook.model import SheetDocument
+    from dataworkbook.model import SheetDocument
     # Large source, minimal AST and no device/library code: exercise the actual
     # inspect/apply endpoints rather than bypassing the middleware or runtime.
     cell = CellDefinition('A1', 'input', '1  # ' + 'x' * 23_000_000)
@@ -333,7 +333,7 @@ async def test_default_limit_opens_and_applies_a_workbook_larger_than_10mb(runti
 
 @pytest.mark.asyncio
 async def test_default_limit_remains_bounded_and_refusal_does_not_stop_kernel(runtime):
-    from reaktiv_workbook.api.config import MAX_BODY_BYTES
+    from dataworkbook.api.config import MAX_BODY_BYTES
     async with client_for(kernel(runtime)) as client:
         refused = await client.post('/v1/inspect-document',
             headers={**AUTH, 'Content-Length': str(MAX_BODY_BYTES + 1), 'Origin': ORIGIN},
@@ -348,7 +348,7 @@ async def test_default_limit_remains_bounded_and_refusal_does_not_stop_kernel(ru
 
 
 def test_overlapping_type_checks_are_bounded_without_blocking_evaluation(runtime):
-    from reaktiv_workbook.model import SheetDocument
+    from dataworkbook.model import SheetDocument
     runtime._check_lock.acquire()
     try:
         reply = runtime.dispatch('/v1/check', {'document': SheetDocument().to_dict(), 'mode': 'standard'})
@@ -389,7 +389,7 @@ async def test_sync_action_logs_are_readable_while_action_holds_workbook_lock(ru
 
 
 def test_live_log_cursor_is_bounded_and_does_not_change_cell_activity():
-    from reaktiv_workbook.runtime import ProgressLog
+    from dataworkbook.runtime import ProgressLog
     progress = ProgressLog()
     progress.add('start', 'A1')
     for i in range(700):

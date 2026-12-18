@@ -1,13 +1,13 @@
 import asyncio
 from dataclasses import replace
 import pytest
-from reaktiv_workbook import (
+from dataworkbook import (
     ActionDefinition,
     CellDefinition,
     ReactiveWorkbook,
     SheetDocument,
 )
-from reaktiv_workbook.model import verify_written_document
+from dataworkbook.model import verify_written_document
 
 
 def document():
@@ -90,14 +90,14 @@ async def test_explicit_action_writes_result_and_native_parity():
     source = doc.dumps()
     assert not verify_written_document(source, doc.to_dict())
     loaded = SheetDocument.loads(source)
-    assert loaded.actions == __import__("reaktiv_workbook.workbook_format", fromlist=["canonical_actions"]).canonical_actions(doc).actions
+    assert loaded.actions == __import__("dataworkbook.workbook_format", fromlist=["canonical_actions"]).canonical_actions(doc).actions
     namespace = {}
     exec(source, namespace)
     model = next(
         value
         for value in namespace.values()
         if isinstance(value, type)
-        and bool(getattr(value, "__reaktiv_workbook__", None))
+        and bool(getattr(value, "__dataworkbook__", None))
         and value.__name__ != "ReactiveModel"
     )()
     assert model.add(4) == 5
@@ -191,7 +191,7 @@ def test_ast_parser_does_not_execute_default_and_preserves_comment():
 
 
 def test_embedded_session_invokes_on_owner_and_publishes(tmp_path):
-    from reaktiv_workbook import SheetSession
+    from dataworkbook import SheetSession
 
     path = tmp_path / "commands.sheet.py"
     document().save(path)
@@ -205,7 +205,7 @@ def test_embedded_session_invokes_on_owner_and_publishes(tmp_path):
 @pytest.mark.asyncio
 async def test_browser_json_contract():
     import json
-    from reaktiv_workbook import browser
+    from dataworkbook import browser
 
     doc = document()
     result = json.loads(
@@ -410,7 +410,7 @@ async def test_actions_use_sheet_qualified_labels_in_runtime_and_native_workbook
     self.cells.PreAnalyze.current_adc.set(self.cells.PLC.current_adc())
     return self.cells.PreAnalyze.voltage_adc() + self.cells.PreAnalyze.current_adc()
 '''
-    from reaktiv_workbook.model import SheetTab
+    from dataworkbook.model import SheetTab
     book = SheetDocument(name='Qualified actions', sheet_name='SweepLogic', sheets=(SheetTab(name='PLC'), SheetTab(name='PreAnalyze')), cells=(
         CellDefinition('PLC!E5', 'input', '12', name='voltage_adc'),
         CellDefinition('PLC!F5', 'input', '3', name='current_adc'),
@@ -432,7 +432,7 @@ async def test_actions_use_sheet_qualified_labels_in_runtime_and_native_workbook
     assert 'self.PreAnalyze.voltage_adc' in restored.actions[0].source
     namespace = {'__name__':'qualified_actions'}
     exec(compile(written, 'qualified.sheet.py', 'exec'), namespace)
-    model_type = next(value for value in namespace.values() if isinstance(value,type) and bool(getattr(value,'__reaktiv_workbook__',None)))
+    model_type = next(value for value in namespace.values() if isinstance(value,type) and bool(getattr(value,'__dataworkbook__',None)))
     model = model_type()
     assert model.cells is model.cells
     assert model.copy_measurement() == 15
@@ -466,7 +466,7 @@ async def test_sweep_reads_recomputed_formulas_after_each_write_without_flush(as
         namespace = {}
         exec(doc.dumps(), namespace)
         model = next(
-            value for value in namespace.values() if isinstance(value, type) and bool(getattr(value, '__reaktiv_workbook__', None)) and value.__name__ != 'ReactiveModel')()
+            value for value in namespace.values() if isinstance(value, type) and bool(getattr(value, '__dataworkbook__', None)) and value.__name__ != 'ReactiveModel')()
         try:
             value = model.sweep()
             if asynchronous:
@@ -685,7 +685,7 @@ async def test_upsert_keeps_only_actual_references_and_infers_new_members():
 
 
 def test_reference_maps_exclude_nested_self_receivers():
-    from reaktiv_workbook.actions import rewrite_members, rewrite_action_handles
+    from dataworkbook.actions import rewrite_members, rewrite_action_handles
     definition = ActionDefinition('check', '''def check(self):
     class Device:
         def read(self):
@@ -702,7 +702,7 @@ def test_reference_maps_exclude_nested_self_receivers():
 @pytest.mark.asyncio
 async def test_actions_accept_the_cell_spelling_self_workbook_sheet_member_everywhere():
     """`self.workbook.Sheet.member` (as in cells) works in actions: live, saved, renamed."""
-    from reaktiv_workbook.model import SheetTab
+    from dataworkbook.model import SheetTab
     source = '''def copy_measurement(self):
     self.workbook.PreAnalyze.voltage_adc.set(self.workbook.PLC.voltage_adc())
     return self.workbook.PreAnalyze.voltage_adc()

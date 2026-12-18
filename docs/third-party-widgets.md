@@ -1,7 +1,7 @@
 # Custom widgets
 
 Build your own interactive control with the standard
-[anywidget](https://anywidget.dev) protocol. There is nothing Reaktiv-specific to
+[anywidget](https://anywidget.dev) protocol. There is nothing Data Workbook-specific to
 register: a formula returns the widget, and `bind` connects it to input cells. The
 widget can live in any Python package.
 

@@ -83,7 +83,7 @@ export class PerformanceDiagnostics {
     this.entries.push({at:new Date().toISOString(),operation,durationMs:Math.round(durationMs*100)/100,
       metrics:Object.fromEntries(Object.entries(metrics).filter(([,v])=>Number.isFinite(v)))});
     if (this.entries.length>400) this.entries.shift();
-    if (durationMs>=250) window.reaktivStartup?.log('performance',JSON.stringify({operation,durationMs:Math.round(durationMs),metrics}));
+    if (durationMs>=250) window.dataworkbookStartup?.log('performance',JSON.stringify({operation,durationMs:Math.round(durationMs),metrics}));
   }
 
   nextFrame(operation: string): void {
@@ -103,7 +103,7 @@ export class PerformanceDiagnostics {
     const memory={format:1,intervalMs:5000,maxSamples:120,samples:[...this.memorySamples]};
     const timing=this.snapshot();
     let startup='Startup monitor unavailable';
-    try { startup=await window.reaktivStartup?.report() ?? startup; } catch { /* Timing report remains usable. */ }
+    try { startup=await window.dataworkbookStartup?.report() ?? startup; } catch { /* Timing report remains usable. */ }
     return JSON.stringify({performance:timing,memory,context,startup},null,2);
   }
 }

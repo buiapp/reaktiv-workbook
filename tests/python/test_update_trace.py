@@ -1,7 +1,7 @@
 from dataclasses import replace
 import pytest
 
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook
+from dataworkbook import CellDefinition, ReactiveWorkbook
 
 
 def observations(snapshot):

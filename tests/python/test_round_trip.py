@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 import pytest
-from reaktiv_workbook import SheetDocument
+from dataworkbook import SheetDocument
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / 'tests/fixtures/workbooks'
@@ -39,7 +39,7 @@ def test_saving_twice_gives_the_same_file_and_keeps_every_cell(path: Path) -> No
 @pytest.mark.parametrize('value', ['plain', "it's", 'say "hi"', 'both \' and "', 'back\\slash', 'new\nline',
                                    "\\'", '"\'"', 'ünïcode ✓', '\t\x00', ''])
 def test_generated_strings_mean_the_same(value: str) -> None:
-    from reaktiv_workbook.source_layout import py_string
+    from dataworkbook.source_layout import py_string
     import ast
     assert ast.literal_eval(py_string(value)) == value
 
@@ -51,8 +51,8 @@ NATIVE = sorted([*FIXTURES.glob('*.app.sheet.py'), *ROOT.glob('examples/**/*.wor
 def test_generated_files_run_as_plain_python(path: Path, tmp_path: Path) -> None:
     """The slim header must import everything the file uses: run it and read every cell."""
     import runpy
-    from reaktiv_workbook import Workbook
-    from reaktiv_workbook.schema import CellMetadata
+    from dataworkbook import Workbook
+    from dataworkbook.schema import CellMetadata
     target = tmp_path / 'workbook_under_test.py'
     target.write_text(replace(SheetDocument.load(path), snapshot=None).dumps())
     try:
@@ -70,7 +70,7 @@ def test_generated_files_run_as_plain_python(path: Path, tmp_path: Path) -> None
             for sheet in book.worksheet_names():
                 worksheet = book.worksheet_instance(sheet)
                 for name, descriptor in list(vars(type(worksheet)).items()):
-                    if not isinstance(getattr(descriptor, '__reaktiv_workbook_cell__', None), CellMetadata):
+                    if not isinstance(getattr(descriptor, '__dataworkbook_cell__', None), CellMetadata):
                         continue
                     member = getattr(worksheet, name)
                     try:
@@ -88,7 +88,7 @@ def test_generated_files_run_as_plain_python(path: Path, tmp_path: Path) -> None
 
 def test_notes_use_builtins_imports_and_shared_code_when_run_as_plain_python(tmp_path: Path) -> None:
     import runpy
-    from reaktiv_workbook import CellDefinition
+    from dataworkbook import CellDefinition
     document = SheetDocument(name='Notes', code='def double(value):\n    return value * 2',
                              imports=('import statistics',), cells=(
         CellDefinition('A1', 'input', '[1, 2, 3]', name='items'),

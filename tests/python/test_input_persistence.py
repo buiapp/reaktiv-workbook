@@ -3,13 +3,13 @@ from dataclasses import replace
 
 import pytest
 
-from reaktiv_workbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.model import verify_written_document
+from dataworkbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.model import verify_written_document
 
 
 @pytest.mark.asyncio
 async def test_large_action_write_skips_literal_conversion_and_reopens_with_initializer(monkeypatch):
-    import reaktiv_workbook.workbook as engine
+    import dataworkbook.workbook as engine
     data = list(range(100_000))
     original = engine.literal_source
     def encode(value):
@@ -78,7 +78,7 @@ def test_input_persistence_round_trip_and_native_execution(initializer):
     assert verify_written_document(source, doc.to_dict()) == []
     namespace = {}
     exec(source, namespace)
-    model = next(v for v in namespace.values() if isinstance(v, type) and bool(getattr(v, '__reaktiv_workbook__', None)))()
+    model = next(v for v in namespace.values() if isinstance(v, type) and bool(getattr(v, '__dataworkbook__', None)))()
     try:
         assert model.Sheet1.samples() == ([] if initializer.startswith('#') else [0, 1, 2])
     finally:

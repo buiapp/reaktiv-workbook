@@ -276,7 +276,7 @@ export class GitService {
   }
 
   private async git(workbook: string, args: string[], check = true): Promise<GitOutput> {
-    if (this.transport === null) throw new GitError('Git is available for workbooks opened with reaktiv-workbook edit.');
+    if (this.transport === null) throw new GitError('Git is available for workbooks opened with dataworkbook edit.');
     const output = await this.transport.run(workbook, args);
     if (check && output.code !== 0) throw new GitError(gitMessage(output));
     return output;

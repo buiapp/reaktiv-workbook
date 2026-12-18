@@ -11,14 +11,14 @@ as a plain Python model.
 # requires-python = ">=3.12"
 # dependencies = [
 #   "reaktiv>=0.25.0",
-#   "reaktiv-workbook>=0.1.0",
+#   "dataworkbook>=0.2.0",
 # ]
 # ///
 
-"""A Reaktiv Workbook (Python format 2)."""
+"""A Data Workbook (Python format 2)."""
 
 from reaktiv import computed, field
-from reaktiv_workbook import Workbook, Worksheet, action, cell, workbook_config, worksheet
+from dataworkbook import Workbook, Worksheet, action, cell, workbook_config, worksheet
 
 
 # Shared code: functions, classes, and constants available to every cell.
@@ -51,7 +51,7 @@ class OrderWorkbook(Workbook):
 
 
 if __name__ == "__main__":
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
 
     raise SystemExit(main([__file__]))
 ```
@@ -112,6 +112,7 @@ completion for sheets, cells and actions.
 ## Older files
 
 Older workbooks (format 1, `@sheet` classes, `.sheet.py` names) still open, with a
-notice. Saving with `reaktiv-workbook edit` upgrades the file in place; in the browser
-the upgrade downloads as a new file. Commit the old version first if older Reaktiv
-Workbook versions still need it.
+notice. Files that import `reaktiv_workbook` (the package's earlier name) open and run
+unchanged and are saved with `dataworkbook`. Saving with `dataworkbook edit` upgrades
+the file in place; in the browser the upgrade downloads as a new file. Commit the old
+version first if older Data Workbook versions still need it.

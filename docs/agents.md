@@ -7,18 +7,18 @@ changes live, and each batch of agent edits is one undo step.
 ## Connect an agent
 
 ```bash
-reaktiv-workbook edit analysis.workbook.py --mcp
+dataworkbook edit analysis.workbook.py --mcp
 ```
 
 The first time, the terminal prints the MCP URL (`http://127.0.0.1:8766/mcp`) and an
 `Authorization: Bearer …` header. Add both to your agent's MCP configuration once. The
-token is saved (`~/.config/reaktiv-workbook/mcp-token` on Linux) and reused, so every
+token is saved (`~/.config/dataworkbook/mcp-token` on Linux) and reused, so every
 workbook you open with `--mcp` uses the same URL and token.
 
 For Claude Code:
 
 ```bash
-claude mcp add --transport http reaktiv-workbook http://127.0.0.1:8766/mcp \
+claude mcp add --transport http dataworkbook http://127.0.0.1:8766/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
@@ -39,7 +39,7 @@ and cells you are looking at.
 
 The bundled authoring guide teaches agents the workbook model. It is available as the
 MCP prompt `workbook_authoring`, the resource
-`reaktiv-workbook://skills/workbook-authoring`, and the tool `get_authoring_guide`. If
+`dataworkbook://skills/workbook-authoring`, and the tool `get_authoring_guide`. If
 your agent doesn't load it by itself, ask it to call `get_authoring_guide` first.
 
 ## Staying in control
@@ -59,7 +59,7 @@ your agent doesn't load it by itself, ask it to call `get_authoring_guide` first
 yourself and connect from *Agent access*:
 
 ```bash
-reaktiv-workbook-mcp --port 8766
+dataworkbook-mcp --port 8766
 ```
 
 Add `--app-origin https://your-app.example` for a hosted app.

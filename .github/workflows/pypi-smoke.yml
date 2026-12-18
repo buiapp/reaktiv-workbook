@@ -28,7 +28,7 @@ jobs:
       - name: Install the latest release from PyPI
         run: |
           uv venv --python "${{ matrix.python-version }}" "$RUNNER_TEMP/pypi-smoke"
-          uv pip install --no-cache --python "$RUNNER_TEMP/pypi-smoke/bin/python" reaktiv-workbook
+          uv pip install --no-cache --python "$RUNNER_TEMP/pypi-smoke/bin/python" dataworkbook
       - name: Exercise the installed CLI and HTTP server
         run: |
           "$RUNNER_TEMP/pypi-smoke/bin/python" scripts/test-python-package.py
@@ -52,5 +52,5 @@ jobs:
           existing=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
             | jq -r --arg title "$title" '.[] | select(.title == $title) | .number')
           if [[ -z "$existing" ]]; then
-            gh issue create --title "$title" --body "A fresh install of the published reaktiv-workbook package or its CLI/HTTP smoke test failed. See the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for the Python version, resolved dependencies, and failure details."
+            gh issue create --title "$title" --body "A fresh install of the published dataworkbook package or its CLI/HTTP smoke test failed. See the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for the Python version, resolved dependencies, and failure details."
           fi

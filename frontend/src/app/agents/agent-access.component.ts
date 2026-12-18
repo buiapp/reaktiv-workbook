@@ -13,7 +13,7 @@ import { readAgentPairing, rememberAgentPairing, validateAgentEndpoint, type Age
         <p>Collaborate with an agent on <strong>{{ workbookName() }}</strong> using its running Python kernel.</p>
         <section class="server-info" aria-label="MCP server information">
           <h3>MCP server</h3>
-          <p>Start the editor with <code>reaktiv-workbook edit FILE --mcp</code>: it serves MCP for agents and shares this workbook as soon as it opens. To use an MCP server started separately, enter its address and pairing token below.</p>
+          <p>Start the editor with <code>dataworkbook edit FILE --mcp</code>: it serves MCP for agents and shares this workbook as soon as it opens. To use an MCP server started separately, enter its address and pairing token below.</p>
           <dl><dt>Bridge address</dt><dd><code>{{ endpoint }}</code></dd>
             <dt>Connection</dt><dd>{{ shared() ? status() : 'Not checked · workbook is not shared' }}</dd>
             <dt>MCP URL</dt><dd><code>{{ mcpUrl() }}</code></dd>
@@ -43,14 +43,14 @@ import { readAgentPairing, rememberAgentPairing, validateAgentEndpoint, type Age
         }
         <section class="server-info" aria-label="MCP server setup">
           <h3>Connect your agent</h3>
-          <p>A separate MCP server: set <code>REAKTIV_WORKBOOK_MCP_TOKEN</code> to the pairing token above, then run:</p>
-          <pre>reaktiv-workbook-mcp --port {{ bridgePort() }}</pre>
+          <p>A separate MCP server: set <code>DATAWORKBOOK_MCP_TOKEN</code> to the pairing token above, then run:</p>
+          <pre>dataworkbook-mcp --port {{ bridgePort() }}</pre>
           <button type="button" (click)="copyMcpUrl()">Copy MCP URL</button>
           <button type="button" (click)="copyOpenCodeConfiguration()">Copy OpenCode HTTP configuration</button>
           <details><summary>OpenCode 2 / another host</summary>
             <p>OpenCode uses the HTTP URL and token; it does not need this server package installed.</p>
             <p>For another host, either bind the server to its network address with --host, or keep the default loopback listener and use SSH forwarding.</p>
-            <pre>ssh -N -L {{ bridgePort() }}:127.0.0.1:{{ bridgePort() }} user&#64;reaktiv-host</pre>
+            <pre>ssh -N -L {{ bridgePort() }}:127.0.0.1:{{ bridgePort() }} user&#64;workbook-host</pre>
             <pre>{{ openCodeConfiguration() }}</pre>
           </details>
         </section>
@@ -108,7 +108,7 @@ export class AgentAccessComponent {
 
   openCodeConfiguration(): string {
     try {
-      return JSON.stringify({ $schema: 'https://opencode.ai/config.json', mcp: { servers: { 'reaktiv-workbook': {
+      return JSON.stringify({ $schema: 'https://opencode.ai/config.json', mcp: { servers: { 'dataworkbook': {
         type: 'remote', url: validateAgentEndpoint(this.endpoint) + '/mcp', oauth: false,
         timeout: { execution: 65000 }, headers: { Authorization: 'Bearer ' + this.token },
       } } } }, null, 2);
@@ -133,7 +133,7 @@ export class AgentAccessComponent {
       if (this.token.length < 32) throw new Error('Pairing token must have at least 32 characters.');
       await this.writeClipboard(this.openCodeConfiguration());
       rememberAgentPairing({ endpoint, token: this.token });
-      this.copyMessage.set('OpenCode HTTP configuration copied. Enable MCP on the Reaktiv Workbook host and share this workbook.');
+      this.copyMessage.set('OpenCode HTTP configuration copied. Enable MCP on the Data Workbook host and share this workbook.');
       this.error.set(null);
     } catch (error) { this.error.set(String(error)); }
   }

@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
 import pytest
-from reaktiv_workbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.runtime import RuntimeServer
 
 
 def doc():
@@ -126,8 +126,8 @@ def test_http_owner_allows_concurrent_runs_and_defers_structural_edits():
 @pytest.mark.asyncio
 async def test_http_routes_accept_overlapping_actions_and_targeted_cancel():
     import httpx
-    from reaktiv_workbook.api.app import create_app
-    from reaktiv_workbook.api import KernelSettings
+    from dataworkbook.api.app import create_app
+    from dataworkbook.api import KernelSettings
     runtime = RuntimeServer()
     app = create_app(runtime, KernelSettings(), owns_runtime=False)
     try:
@@ -177,7 +177,7 @@ async def test_one_failure_does_not_finish_another_run_and_last_completion_owns_
 
 
 def test_embedded_python_invocations_return_their_own_values_while_resources_settle(tmp_path):
-    from reaktiv_workbook import SheetSession
+    from dataworkbook import SheetSession
     path = tmp_path / 'concurrent.sheet.py'
     cells = (CellDefinition('A1','input','0',name='count'),
              CellDefinition('B1','resource','await asyncio.sleep(.15)\ncount * 2'))

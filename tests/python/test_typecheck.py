@@ -2,10 +2,10 @@
 
 import pytest
 
-from reaktiv_workbook import typecheck
-from reaktiv_workbook.cli import main
-from reaktiv_workbook.model import CellDefinition, SheetDocument
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook import typecheck
+from dataworkbook.cli import main
+from dataworkbook.model import CellDefinition, SheetDocument
+from dataworkbook.runtime import RuntimeServer
 
 needs_pyright = pytest.mark.skipif(typecheck.pyright_command() is None, reason="needs pyright (or uv)")
 
@@ -91,7 +91,7 @@ def test_cli_types_exit_status(tmp_path, capsys):
 
 
 def test_explicit_resource_diagnostics_distinguish_parameters_and_loader():
-    from reaktiv_workbook.typecheck import _members, _diagnostic
+    from dataworkbook.typecheck import _members, _diagnostic
     document=SheetDocument(cells=(CellDefinition('A1','resource',
         '# Fetch\nreturn params',params='# Capture\nrequest: int = "bad"\nreturn request'),))
     source=document.dumps()
@@ -104,7 +104,7 @@ def test_explicit_resource_diagnostics_distinguish_parameters_and_loader():
 
 
 def test_linked_computation_findings_map_to_the_computation_editor():
-    from reaktiv_workbook.typecheck import _members, _diagnostic
+    from dataworkbook.typecheck import _members, _diagnostic
     document = SheetDocument(cells=(CellDefinition('A1', 'linked', '10', computation='# Compute\nvalue: int = "bad"\nreturn value', annotation='int'),))
     source = document.dumps()
     members, labels = _members(source, document)

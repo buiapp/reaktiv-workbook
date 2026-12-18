@@ -15,8 +15,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
-from reaktiv_workbook import ActionDefinition, CellDefinition, SheetDocument
-from reaktiv_workbook.standalone import frontend_root
+from dataworkbook import ActionDefinition, CellDefinition, SheetDocument
+from dataworkbook.standalone import frontend_root
 
 
 def post(endpoint, token, route, payload):
@@ -28,7 +28,7 @@ def post(endpoint, token, route, payload):
 
 def check_cli(mode, path, folder):
     with (folder / f'{mode}.log').open('w+') as output:
-        process = subprocess.Popen([sys.executable, '-m', 'reaktiv_workbook', mode, str(path), '--headless'],
+        process = subprocess.Popen([sys.executable, '-m', 'dataworkbook', mode, str(path), '--headless'],
                                    cwd=folder, stdout=output, stderr=output)
         try:
             deadline = time.monotonic() + 20
@@ -87,7 +87,7 @@ def check_cli(mode, path, folder):
 
 
 def main():
-    executable = Path(sys.executable).with_name('reaktiv-workbook.exe' if sys.platform == 'win32' else 'reaktiv-workbook')
+    executable = Path(sys.executable).with_name('dataworkbook.exe' if sys.platform == 'win32' else 'dataworkbook')
     subprocess.run([str(executable), '--version'], cwd=tempfile.gettempdir(), check=True)
     from reaktiv import signal
     from reaktiv.subtle import Watcher, signal_version
@@ -103,7 +103,7 @@ def main():
     root = frontend_root()
     assert root.name == 'web', f'IDE came from checkout instead of installed package: {root}'
     assert (root / '3rdpartylicenses.txt').is_file()
-    with tempfile.TemporaryDirectory(prefix='reaktiv-workbook-wheel-') as directory:
+    with tempfile.TemporaryDirectory(prefix='dataworkbook-wheel-') as directory:
         folder = Path(directory)
         path = folder / 'sample.workbook.py'
         SheetDocument(name='Installed smoke', cells=(
@@ -111,7 +111,7 @@ def main():
             CellDefinition('B1', 'formula', 'quantity * 2', name='total'),
         ), actions=(ActionDefinition('increase', 'def increase(self):\n    self.quantity.set(self.quantity() + 1)', references={'quantity': 'A1'}),)).save(path)
         subprocess.run([sys.executable, str(path), '--check'], cwd=folder, check=True)
-        subprocess.run([sys.executable, '-m', 'reaktiv_workbook', 'check', str(path)], cwd=folder, check=True)
+        subprocess.run([sys.executable, '-m', 'dataworkbook', 'check', str(path)], cwd=folder, check=True)
         check_cli('edit', path, folder)
         original = path.read_bytes()
         check_cli('run', path, folder)

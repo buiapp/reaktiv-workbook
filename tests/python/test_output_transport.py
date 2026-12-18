@@ -1,6 +1,6 @@
 import copy
 import json
-from reaktiv_workbook.output_transport import pack_outputs
+from dataworkbook.output_transport import pack_outputs
 
 
 def test_explicit_content_references_are_lossless_stateless_and_do_not_mutate_snapshots():

@@ -5,7 +5,7 @@ import weakref
 
 import pytest
 from reaktiv import ReactiveModel, computed, field
-from reaktiv_workbook import action
+from dataworkbook import action
 
 
 class Counter(ReactiveModel):

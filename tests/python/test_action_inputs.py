@@ -4,8 +4,8 @@ from threading import get_ident
 
 import pytest
 
-from reaktiv_workbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.action_inputs import ActionInputs
+from dataworkbook import ActionDefinition, CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.action_inputs import ActionInputs
 
 
 async def until(predicate):

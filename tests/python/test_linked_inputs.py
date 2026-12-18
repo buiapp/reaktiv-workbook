@@ -2,8 +2,8 @@ from dataclasses import replace
 import json
 import pytest
 from reaktiv import LinkedSignal
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.cli import main
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.cli import main
 
 
 def definitions(override=None):
@@ -66,7 +66,7 @@ def test_linked_save_reopen_plain_python_and_cli(tmp_path, capsys):
     assert reopened.cells[1].override == '7'
     namespace = {'__name__': 'test_model'}
     exec(source, namespace)
-    model_type = next(value for value in namespace.values() if isinstance(value, type) and getattr(value, '__reaktiv_workbook__', None))
+    model_type = next(value for value in namespace.values() if isinstance(value, type) and getattr(value, '__dataworkbook__', None))
     first, second = model_type(), model_type()
     assert first.Sheet1.price() == second.Sheet1.price() == 7
     first.Sheet1.base.set(12)
@@ -161,7 +161,7 @@ def test_advanced_linked_file_round_trip_and_native_model_match():
     assert '# Keep the selection while valid.' in source
     namespace = {'__name__': 'linked_native_test'}
     exec(source, namespace)
-    model_type = next(item for item in namespace.values() if isinstance(item, type) and getattr(item, '__reaktiv_workbook__', None))
+    model_type = next(item for item in namespace.values() if isinstance(item, type) and getattr(item, '__dataworkbook__', None))
     first, second = model_type(), model_type()
     assert first.Sheet1.selected() == second.Sheet1.selected() == 1
     first.Sheet1.selected.set(2)
@@ -205,7 +205,7 @@ def test_linked_computation_locals_annotations_and_method_name_collisions():
 
 
 def test_moving_linked_cells_rewrites_both_stages_and_preserves_callback_locals():
-    from reaktiv_workbook import move_cells
+    from dataworkbook import move_cells
     cells = [CellDefinition('A1', 'input', '5', name='limit'),
              CellDefinition('B1', 'linked', 'A1', computation='min(source, A1) if previous is None else previous.value')]
     moved = move_cells(cells, 'A1', 'A2')
@@ -221,7 +221,7 @@ def test_linked_computation_file_supports_explicit_cell_handles_in_both_stages()
     assert SheetDocument.loads(source) == document
     namespace = {'__name__': 'explicit_linked_test'}
     exec(source, namespace)
-    model_type = next(value for value in namespace.values() if isinstance(value, type) and getattr(value, '__reaktiv_workbook__', None))
+    model_type = next(value for value in namespace.values() if isinstance(value, type) and getattr(value, '__dataworkbook__', None))
     model = model_type()
     assert model.Sheet1.page() == 10
     model.Sheet1.page.set(8)

@@ -8,10 +8,10 @@ import pytest
 
 go = pytest.importorskip("plotly.graph_objects")
 
-from reaktiv_workbook import ReactiveWorkbook  # noqa: E402
-from reaktiv_workbook.model import CellDefinition  # noqa: E402
-from reaktiv_workbook.resample import AUTO_POINTS, minmax_indices, resampled, should_resample, view  # noqa: E402
-from reaktiv_workbook.runtime import RuntimeServer  # noqa: E402
+from dataworkbook import ReactiveWorkbook  # noqa: E402
+from dataworkbook.model import CellDefinition  # noqa: E402
+from dataworkbook.resample import AUTO_POINTS, minmax_indices, resampled, should_resample, view  # noqa: E402
+from dataworkbook.runtime import RuntimeServer  # noqa: E402
 
 
 def spec_of(snapshot, cell_id):

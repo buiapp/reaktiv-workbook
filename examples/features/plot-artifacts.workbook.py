@@ -2,15 +2,15 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #   "reaktiv>=0.25.0",
-#   "reaktiv-workbook>=0.1.0",
+#   "dataworkbook>=0.2.0",
 #   "matplotlib",
 # ]
 # ///
 
-"""A Reaktiv Workbook (Python format 2)."""
+"""A Data Workbook (Python format 2)."""
 
 from reaktiv import computed, field
-from reaktiv_workbook import (
+from dataworkbook import (
     Workbook,
     Worksheet,
     artifact,
@@ -73,6 +73,6 @@ class RichPlotsAndFilesWorkbook(Workbook):
 
 
 if __name__ == "__main__":
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
 
     raise SystemExit(main([__file__]))

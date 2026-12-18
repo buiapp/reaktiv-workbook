@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from reaktiv_workbook import ReactiveWorkbook
-from reaktiv_workbook.model import FORMAT_NAME, FORMAT_VERSION, SheetDocument, verify_written_document
+from dataworkbook import ReactiveWorkbook
+from dataworkbook.model import FORMAT_NAME, FORMAT_VERSION, SheetDocument, verify_written_document
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "workbooks"
 EXAMPLES = Path(__file__).parents[2] / "examples"
@@ -121,7 +121,7 @@ def test_documents_from_the_app_are_checked_before_use():
 
 
 def test_the_kernel_refuses_malformed_requests():
-    from reaktiv_workbook.runtime import RuntimeServer
+    from dataworkbook.runtime import RuntimeServer
 
     server = RuntimeServer()
     try:

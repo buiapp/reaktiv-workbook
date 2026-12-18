@@ -9,12 +9,13 @@ from threading import Thread
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from pathlib import Path
 
 import pytest
 
 pytest.importorskip('mcp')
-from reaktiv_workbook import agent_bridge
-from reaktiv_workbook.agent_bridge import AgentBridge, pairing_token, probe, token_path
+from dataworkbook import agent_bridge
+from dataworkbook.agent_bridge import AgentBridge, config_dir, pairing_token, probe, token_path
 
 ORIGIN = 'http://127.0.0.1:4321'
 
@@ -40,10 +41,10 @@ def test_token_is_created_once_private_and_reused() -> None:
 
 
 def test_environment_token_wins_and_short_tokens_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', 'x' * 40)
+    monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', 'x' * 40)
     assert pairing_token() == ('x' * 40, False)
     assert not token_path().exists()
-    monkeypatch.delenv('REAKTIV_WORKBOOK_MCP_TOKEN')
+    monkeypatch.delenv('DATAWORKBOOK_MCP_TOKEN')
     token_path().parent.mkdir(parents=True, exist_ok=True)
     token_path().write_text('short\n')
     with pytest.raises(RuntimeError, match='shorter than 32'):
@@ -86,10 +87,10 @@ def test_editors_share_one_endpoint_and_a_survivor_takes_it_over(monkeypatch: py
 def test_another_token_or_program_on_the_port_is_reported_without_sending_the_token(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(agent_bridge, 'JOIN_WAIT_SECONDS', 0.5)
     port = free_port()
-    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', 'a' * 40)
+    monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', 'a' * 40)
     other = AgentBridge(port, ORIGIN)
     try:
-        monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', 'b' * 40)
+        monkeypatch.setenv('DATAWORKBOOK_MCP_TOKEN', 'b' * 40)
         with pytest.raises(RuntimeError, match='different pairing token'):
             AgentBridge(port, ORIGIN)
     finally:
@@ -113,3 +114,16 @@ def test_another_token_or_program_on_the_port_is_reported_without_sending_the_to
         assert seen and not any('b' * 40 in request for request in seen)
     finally:
         server.shutdown()
+
+
+def test_names_from_before_the_rename_keep_working(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv('REAKTIV_WORKBOOK_MCP_TOKEN', 'r' * 40)
+    assert pairing_token() == ('r' * 40, False)
+    monkeypatch.delenv('DATAWORKBOOK_CONFIG_DIR')
+    monkeypatch.setattr('sys.platform', 'linux')
+    monkeypatch.setenv('XDG_CONFIG_HOME', str(tmp_path))
+    assert config_dir() == tmp_path / 'dataworkbook'
+    (tmp_path / 'reaktiv-workbook').mkdir()
+    assert config_dir() == tmp_path / 'reaktiv-workbook'
+    (tmp_path / 'dataworkbook').mkdir()
+    assert config_dir() == tmp_path / 'dataworkbook'

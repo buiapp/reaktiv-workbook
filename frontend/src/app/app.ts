@@ -360,6 +360,8 @@ export class App implements OnInit, OnDestroy {
   protected readonly documentName = signal(STARTER_NAME);
   protected readonly workbookNameDraft = signal<string | null>(null);
   protected readonly statusDetailsOpen = signal(false);
+  /** `0.1.17 (a361963)`, shown in workbook details so support knows which build runs. */
+  protected readonly appVersion = window.dataworkbookStartup?.version() ?? 'unknown';
   protected readonly kernelDescription = computed(() => this.embeddedSession() ? 'Python script session'
     : this.runtime.kernel() === 'remote' ? 'Remote Python' : 'In-app Python · Pyodide');
   protected readonly documentActivityTooltip = computed(() => [
@@ -888,7 +890,7 @@ export class App implements OnInit, OnDestroy {
     commit: cells => this.commitAgentCells(cells),
     save: async () => {
       if (!this.embeddedSession())
-        throw new Error('Save this workbook from the app. Agents can save workbooks opened with reaktiv-workbook edit.');
+        throw new Error('Save this workbook from the app. Agents can save workbooks opened with dataworkbook edit.');
       if (this.saving()) throw new Error('A save is already in progress.');
       await this.saveSheet();
       if (this.saveFailure() || this.hasUnsavedChanges()) throw new Error('Save did not complete. Review the save feedback in the app.');
@@ -2244,7 +2246,7 @@ export class App implements OnInit, OnDestroy {
   /** The tab title follows the document, marked while edits are unsaved. */
   private readonly syncWindowTitle = effect(() => {
     const title = `${this.documentName()}${this.hasUnsavedChanges() ? ' — Edited' : ''}`;
-    document.title = `${title} · Reaktiv Workbook`;
+    document.title = `${title} · Data Workbook`;
   });
 
   /** Each window is an independent workbook with its own auto-draft slot. */
@@ -2663,7 +2665,7 @@ export class App implements OnInit, OnDestroy {
           .sort((a,b)=>b.base64Chars-a.base64Chars).slice(0,20),
         updateTrace:graph.updateTrace ?? null,
         theme:this.theme()});
-      const path=await this.workbookFiles.exportText(report,'reaktiv-diagnostics.json',{name:'Diagnostics JSON',extensions:['json'],mimeType:'application/json'});
+      const path=await this.workbookFiles.exportText(report,'dataworkbook-diagnostics.json',{name:'Diagnostics JSON',extensions:['json'],mimeType:'application/json'});
       if (path) this.diagnosticsMessage.set('Diagnostics saved. Review the report before sharing it.');
     } catch(error) { this.diagnosticsMessage.set(String(error)); }
   }
@@ -7208,7 +7210,7 @@ export class App implements OnInit, OnDestroy {
         // the shared MCP endpoint, which other editors keep serving.
         if (error instanceof TypeError && this.agentAccess.shared()) {
           this.agentAccess.stop();
-          this.logSystem('info', 'Stopped sharing with agents: the reaktiv-workbook command has ended.');
+          this.logSystem('info', 'Stopped sharing with agents: the dataworkbook command has ended.');
         }
       }, () => this.cells().every(cell => {
         const completed = this.completedCells().get(cell.id);
@@ -7219,7 +7221,7 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  /** `reaktiv-workbook edit --mcp`: agents can work on this workbook right away. */
+  /** `dataworkbook edit --mcp`: agents can work on this workbook right away. */
   private shareWithLinkedAgentBridge(): void {
     try {
       const bridge = linkedAgentBridge(location.search, location.hash, storedAgentPairing());

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from reaktiv_workbook.cli import main
-from reaktiv_workbook.model import CellDefinition, SheetDocument
-from reaktiv_workbook.outputs import outputs_path, write_outputs, read_outputs
+from dataworkbook.cli import main
+from dataworkbook.model import CellDefinition, SheetDocument
+from dataworkbook.outputs import outputs_path, write_outputs, read_outputs
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -93,7 +93,7 @@ def test_snapshot_preference_round_trips_and_disables_python_save(tmp_path):
 
 
 def test_cli_respects_workbook_snapshot_preference(tmp_path, monkeypatch):
-    from reaktiv_workbook import cli
+    from dataworkbook import cli
     source = tmp_path / "source.sheet.py"
     saved = tmp_path / "saved.sheet.py"
     SheetDocument(cells=(CellDefinition("A1", "input", "42"),), save_outputs=False).save(source)

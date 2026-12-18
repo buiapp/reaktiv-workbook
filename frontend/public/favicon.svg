@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The app's brand mark (.brand-mark in app.scss): an R on a lime rounded square. -->
-  <rect width="32" height="32" rx="8" fill="#c7f36b"/>
-  <text x="16" y="17" fill="#172103" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
-    font-size="20" font-weight="750" text-anchor="middle" dominant-baseline="central">R</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><!-- The Data Workbook mark (also .brand-mark in app.html): a D of cells on graphite. --><rect width="256" height="256" rx="56" fill="#202622"/><path transform="translate(128 128) scale(0.72) translate(-124 -128)" fill="#c7f36b" fill-rule="evenodd" d="M32 32H120A96 96 0 0 1 120 224H32Z M64 64V112H104V64Z M64 144V192H104V144Z M136 66.03V112H181.97A64 64 0 0 0 136 66.03Z M136 144V189.97A64 64 0 0 0 181.97 144Z"/></svg>

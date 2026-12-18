@@ -1,6 +1,6 @@
 # Development
 
-How to run, test, extend and release Reaktiv Workbook from a source checkout. See
+How to run, test, extend and release Data Workbook from a source checkout. See
 [Architecture](architecture.md) for how the pieces fit together.
 
 ## Run from source
@@ -26,7 +26,7 @@ npm run test:runtime-worker                    # real Pyodide
 ```
 
 Validate engine and example changes with the CLI too:
-`uv run --no-sync reaktiv-workbook check examples/budget.workbook.py`.
+`uv run --no-sync dataworkbook check examples/budget.workbook.py`.
 
 ## Documentation
 
@@ -46,12 +46,12 @@ The same Python package runs in three places, which must behave identically:
 | --- | --- |
 | Browser app | Pyodide in a Web Worker |
 | CLI (`edit`, `run`) | the local CPython, in-process |
-| HTTP kernel | `python -m reaktiv_workbook.server` (FastAPI) |
+| HTTP kernel | `python -m dataworkbook.server` (FastAPI) |
 
 The reference HTTP kernel is for local development:
 
 ```bash
-uv run --no-sync python -m reaktiv_workbook.server --host 127.0.0.1 --port 8765
+uv run --no-sync python -m dataworkbook.server --host 127.0.0.1 --port 8765
 ```
 
 Choose **Python backend · HTTP** in the app and connect to `http://127.0.0.1:8765`. It
@@ -68,11 +68,11 @@ presentation boundary, not a sandbox.
 | --- | --- |
 | `frontend/src/app/input-widgets.ts` | Widget types, values, literal encoding, shared renderer and builder registry |
 | `frontend/src/app/widget-config.ts` | Setting helpers and interaction guards |
-| `python/reaktiv_workbook/widget_config.py` | Supported types, validation and reactive settings |
+| `python/dataworkbook/widget_config.py` | Supported types, validation and reactive settings |
 | `frontend/src/app/rich-widget.component.ts` | Grid adapter |
 | `frontend/src/app/note-nodes.ts` | Notes adapter |
 | `frontend/src/app/widget-host.ts` | Optional host capabilities (the CLI path picker) |
-| `python/reaktiv_workbook/model.py` | The only workbook writer and reader |
+| `python/dataworkbook/model.py` | The only workbook writer and reader |
 
 To add a compound control:
 
@@ -104,12 +104,12 @@ npm run package:python        # wheels and sdists in release/python/ and release
 ```
 
 The script builds the frontend with tracked examples, copies it into
-`python/reaktiv_workbook/web/`, adds third-party licence notices and runs
+`python/dataworkbook/web/`, adds third-party licence notices and runs
 `uv build --no-sources`. Installed users need neither Node nor the checkout.
 
 It also builds `dataworkbook`, the upcoming name of the package
-(`packages/dataworkbook/`). Until the rename it only installs `reaktiv-workbook`: the
-script gives it the version from `pyproject.toml` and pins `reaktiv-workbook` to that
+(`packages/dataworkbook/`). Until the rename it only installs `dataworkbook`: the
+script gives it the version from `pyproject.toml` and pins `dataworkbook` to that
 same version, so a release still only bumps `pyproject.toml` and `package.json`.
 
 Check the artifact in a clean environment before publishing:
@@ -122,7 +122,7 @@ uvx twine check release/python/* release/dataworkbook/*
 ```
 
 Pushing a tag `vX.Y.Z` that matches `pyproject.toml`'s version publishes to PyPI
-(`.github/workflows/publish.yml`, trusted publishing): first `reaktiv-workbook`, then
+(`.github/workflows/publish.yml`, trusted publishing): first `dataworkbook`, then
 `dataworkbook`. Both PyPI projects trust that workflow in the `pypi` environment. The core `reaktiv>=0.25.0` is a
 separate package and must be released first when it changes.
 

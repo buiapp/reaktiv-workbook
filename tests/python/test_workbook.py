@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from reaktiv import ReactiveModel, ResourceStatus, computed, effect, field, resource
-from reaktiv_workbook import (
+from dataworkbook import (
     CellDefinition,
     ReactiveWorkbook,
     SheetDocument,
@@ -20,11 +20,11 @@ from reaktiv_workbook import (
     move_cells,
     sheet,
 )
-from reaktiv_workbook.cli import main
-from reaktiv_workbook import widgets
-from reaktiv_workbook.model import split_cell_id
-from reaktiv_workbook.browser import inspect_document
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook.cli import main
+from dataworkbook import widgets
+from dataworkbook.model import split_cell_id
+from dataworkbook.browser import inspect_document
+from dataworkbook.runtime import RuntimeServer
 
 
 def cells(*items):
@@ -71,7 +71,7 @@ def test_sheet_decorators_extend_reactive_model_without_core_changes():
     model.amount.set(3)
     assert model.doubled() == 6
     assert events == [4, 6]
-    assert getattr(Model, "__reaktiv_workbook__")["name"] == "Decorated model"
+    assert getattr(Model, "__dataworkbook__")["name"] == "Decorated model"
     model.dispose()
 
 
@@ -1203,7 +1203,7 @@ def test_kernel_server_requires_its_token_and_reports_its_port():
     import sys
 
     process = subprocess.Popen(
-        [sys.executable, "-m", "reaktiv_workbook.server", "--port", "0", "--token", "s3cret", "--exit-on-stdin-eof"],
+        [sys.executable, "-m", "dataworkbook.server", "--port", "0", "--token", "s3cret", "--exit-on-stdin-eof"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -1258,15 +1258,15 @@ def test_documents_record_their_kernel_and_python_version(tmp_path):
 
 
 def test_sheet_files_declare_dependencies_as_pep723_script_metadata(tmp_path):
-    from reaktiv_workbook.model import read_script_metadata
+    from dataworkbook.model import read_script_metadata
 
     source = tmp_path / "deps.sheet.py"
     SheetDocument(name="Deps", packages=("polars>=1", "httpx"), python="3.13").save(source)
     text = source.read_text()
     assert text.startswith('# /// script\n# requires-python = "==3.13.*"\n# dependencies = [\n')
     metadata = read_script_metadata(text)
-    # numpy only when the code imports it (it is not a dependency of reaktiv-workbook).
-    assert metadata["dependencies"] == ["reaktiv>=0.25.0", "reaktiv-workbook>=0.1.0", "polars>=1", "httpx"]
+    # numpy only when the code imports it (it is not a dependency of dataworkbook).
+    assert metadata["dependencies"] == ["reaktiv>=0.25.0", "dataworkbook>=0.2.0", "polars>=1", "httpx"]
     document = SheetDocument.load(source)
     assert document.packages == ("polars>=1", "httpx") and document.python == "3.13"
 
@@ -1277,7 +1277,7 @@ def test_sheet_files_declare_dependencies_as_pep723_script_metadata(tmp_path):
 
 
 def test_sheets_reference_each_other_by_coordinate_and_label(tmp_path):
-    from reaktiv_workbook.model import SheetTab
+    from dataworkbook.model import SheetTab
 
     workbook = ReactiveWorkbook()
     cells = [
@@ -1359,7 +1359,7 @@ def test_live_workbook_document_keeps_sheets():
 
 
 def test_cutting_cells_to_another_sheet_keeps_every_reference_working():
-    from reaktiv_workbook.model import move_cell_group
+    from dataworkbook.model import move_cell_group
 
     cells = [
         CellDefinition("A1", "input", "10"),
@@ -1661,7 +1661,7 @@ def test_schedule_clock_picks_the_next_time_and_day():
 
 def test_schedule_day_ranges_wrap_and_reject_bad_input():
     from datetime import datetime, time as clock_time
-    from reaktiv_workbook.timers import TimerSpec, _parse_days, at, every
+    from dataworkbook.timers import TimerSpec, _parse_days, at, every
 
     assert _parse_days("fri-mon") == frozenset({4, 5, 6, 0})
     assert _parse_days("weekends") == frozenset({5, 6})
@@ -1916,7 +1916,7 @@ def test_syntax_errors_warnings_and_output_before_an_error_are_logged():
     assert "Cell A5 {{ missing_name }}, line 1" in result(snapshot, "A5")["errorDetail"]["traceback"]
 
     # Python prints warnings as "<file>:<line>: ..."; the internal cell file name is hidden.
-    from reaktiv_workbook.execution_errors import CELL_LOCATION, cell_location
+    from dataworkbook.execution_errors import CELL_LOCATION, cell_location
 
     assert (
         CELL_LOCATION.sub(cell_location, "<cell Budget!A7>:2: UserWarning: careful")
@@ -1991,7 +1991,7 @@ def test_cli_check_prints_where_a_cell_failed_and_what_caused_follow_up_errors(c
 
 
 def test_app_widgets_round_trip_and_the_trip_planner_reacts_to_them():
-    from reaktiv_workbook.model import WIDGET_TYPES, normalize_view
+    from dataworkbook.model import WIDGET_TYPES, normalize_view
 
     assert {"textarea", "date", "list", "multiselect", "button"} <= WIDGET_TYPES
     assert normalize_view({"widget": {"type": "multiselect", "options": ["a", "b"]}}) == {
@@ -2074,11 +2074,11 @@ def test_header_imports_from_other_versions_are_never_executed():
     source = SheetDocument(cells=(CellDefinition("A1", "input", "1"),)).dumps()
     import re
 
-    header = re.search(r"^from reaktiv_workbook import .*$", source, re.M).group(0)
-    future = source.replace(header, "from reaktiv_workbook import cell, markdown, sheet, name_from_the_future")
+    header = re.search(r"^from dataworkbook import .*$", source, re.M).group(0)
+    future = source.replace(header, "from dataworkbook import cell, markdown, sheet, name_from_the_future")
     assert SheetDocument.loads(future).imports == ()
     workbook = ReactiveWorkbook()
-    workbook.apply([CellDefinition("A1", "input", "1")], imports=["from reaktiv_workbook import nothing_here"])
+    workbook.apply([CellDefinition("A1", "input", "1")], imports=["from dataworkbook import nothing_here"])
     assert workbook.document.imports == ()
 
 
@@ -2131,7 +2131,7 @@ def test_guide_workbook_runs_and_its_code_boxes_show_the_live_cells():
 
     def as_typed(definition):
         """The source as the guide shows it: labels instead of the stored coordinates."""
-        from reaktiv_workbook.sheets import ReferenceScope, iter_coordinate_references
+        from dataworkbook.sheets import ReferenceScope, iter_coordinate_references
 
         source = definition.source
         if definition.kind == "input":
@@ -2216,7 +2216,7 @@ def test_save_check_compares_the_written_file_with_the_workbook():
     in the app (model.verify_written_document); labels and coordinates compare equal."""
     from dataclasses import replace
 
-    from reaktiv_workbook.model import verify_written_document
+    from dataworkbook.model import verify_written_document
 
     document = SheetDocument(
         name="Check",
@@ -2440,12 +2440,12 @@ def test_labels_are_local_and_explicit_references_track_label_changes():
     finally:
         workbook.close()
     with pytest.raises(ValueError, match="Duplicate cell label"):
-        from reaktiv_workbook.model import normalize_cells
+        from dataworkbook.model import normalize_cells
         normalize_cells([cells[0], CellDefinition("A2", "input", "1", name="amount")])
 
 
 def test_sheet_local_labels_follow_cross_sheet_moves_without_changing_other_labels():
-    from reaktiv_workbook.model import move_cell_group
+    from dataworkbook.model import move_cell_group
     cells = [
         CellDefinition("A1", "input", "10", name="amount"),
         CellDefinition("A2", "formula", "amount * 2", name="total"),
@@ -2466,7 +2466,7 @@ def test_sheet_local_labels_follow_cross_sheet_moves_without_changing_other_labe
 
 @pytest.mark.asyncio
 async def test_duplicate_labels_in_resources_and_widget_bindings():
-    from reaktiv_workbook.model import SheetTab
+    from dataworkbook.model import SheetTab
     document = SheetDocument(name="Scoped resources", sheet_name="Main", sheets=(SheetTab("Budget"),), code=ANYWIDGET_CODE, cells=(
         CellDefinition("A1", "input", "2", name="count"),
         CellDefinition("A2", "resource", "await asyncio.sleep(0)\nreturn count * 10", name="loaded"),
@@ -2491,8 +2491,8 @@ async def test_duplicate_labels_in_resources_and_widget_bindings():
 
 def test_per_cell_output_preparation_excludes_evaluation_and_uses_existing_caches(monkeypatch):
     import importlib
-    engine = importlib.import_module('reaktiv_workbook.workbook')
-    outputs = importlib.import_module('reaktiv_workbook.cell_outputs')
+    engine = importlib.import_module('dataworkbook.workbook')
+    outputs = importlib.import_module('dataworkbook.cell_outputs')
     clock = [0.0]
     monkeypatch.setattr(engine, 'perf_counter', lambda: clock[0])
     monkeypatch.setattr(outputs, 'perf_counter', lambda: clock[0])
@@ -2520,7 +2520,7 @@ def test_per_cell_output_preparation_excludes_evaluation_and_uses_existing_cache
 def test_np_in_cells_is_imported_on_first_use_and_explains_a_missing_numpy(monkeypatch):
     import builtins
 
-    from reaktiv_workbook.optional import OptionalModule
+    from dataworkbook.optional import OptionalModule
 
     assert OptionalModule("json").dumps([1]) == "[1]"
     real_import = builtins.__import__

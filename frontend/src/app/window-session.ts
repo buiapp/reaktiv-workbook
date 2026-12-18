@@ -129,23 +129,23 @@ export async function takeWindowOpening(
   wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<WindowOpening | null> {
   const key = openingKeyFor(windowId);
-  window.reaktivStartup?.log('window-opening', 'Checking workbook handoff for ' + windowId);
+  window.dataworkbookStartup?.log('window-opening', 'Checking workbook handoff for ' + windowId);
   for (let waited = 0; storage.getItem(key) === PENDING && waited < PENDING_TIMEOUT_MS; waited += 100) {
     await wait(100);
   }
   const value = storage.getItem(key);
   storage.removeItem(key);
   if (value === null || value === PENDING) {
-    window.reaktivStartup?.log('window-opening', value === PENDING ? 'Workbook handoff timed out' : 'No pending workbook handoff');
+    window.dataworkbookStartup?.log('window-opening', value === PENDING ? 'Workbook handoff timed out' : 'No pending workbook handoff');
     return null;
   }
   try {
     const opening = JSON.parse(value) as WindowOpening;
     const valid = ['source', 'example', 'new'].includes(opening?.kind);
-    window.reaktivStartup?.log('window-opening', valid ? 'Received workbook handoff: ' + opening.kind : 'Invalid workbook handoff kind');
+    window.dataworkbookStartup?.log('window-opening', valid ? 'Received workbook handoff: ' + opening.kind : 'Invalid workbook handoff kind');
     return valid ? opening : null;
   } catch {
-    window.reaktivStartup?.log('window-opening', 'Could not decode workbook handoff');
+    window.dataworkbookStartup?.log('window-opening', 'Could not decode workbook handoff');
     return null;
   }
 }

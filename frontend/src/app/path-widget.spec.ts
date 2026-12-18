@@ -49,7 +49,7 @@ describe('path widget', () => {
   it('offers manual path entry in a browser without inventing a local absolute path', () => {
     const root=mount(),change=vi.fn(); renderPathWidget(root,model,change,{});
     expect(root.querySelector('button')!.disabled).toBe(true);
-    expect(root.textContent).toContain('reaktiv-workbook edit');
+    expect(root.textContent).toContain('dataworkbook edit');
     const field=root.querySelector('input')!;field.value='/remote/data.csv';field.dispatchEvent(new Event('change'));
     expect(change).toHaveBeenCalledWith('/remote/data.csv');
   });

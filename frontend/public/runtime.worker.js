@@ -283,10 +283,10 @@ function initializeRuntime(packages) {
 
       status('Loading local Python sources');
       await loadPythonPackage('reaktiv');
-      await loadPythonPackage('reaktiv_workbook');
+      await loadPythonPackage('dataworkbook');
 
       status('Starting reactive spreadsheet engine');
-      const engineResponse = await fetch('python/reaktiv_workbook_runtime.py', { cache: 'no-store' });
+      const engineResponse = await fetch('python/dataworkbook_runtime.py', { cache: 'no-store' });
       if (!engineResponse.ok) {
         throw new Error('Could not load the spreadsheet runtime.');
       }

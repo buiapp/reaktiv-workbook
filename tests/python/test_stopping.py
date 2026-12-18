@@ -5,9 +5,9 @@ import time
 
 import pytest
 
-from reaktiv_workbook import ActionDefinition, ReactiveWorkbook, SheetDocument
-from reaktiv_workbook.model import CellDefinition
-from reaktiv_workbook.runtime import RuntimeServer
+from dataworkbook import ActionDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook.model import CellDefinition
+from dataworkbook.runtime import RuntimeServer
 
 
 def result(snapshot, cell_id):

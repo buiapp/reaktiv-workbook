@@ -3,9 +3,9 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reaktiv-workbook"
+name = "dataworkbook"
 version = "0.1.17"
-description = "Reactive Python workbooks with a browser IDE and command-line tools"
+description = "Data Workbook: reactive Python workbooks with a browser IDE and command-line tools"
 readme = "docs/PYTHON-PACKAGE.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/buiapp/reaktiv-workbook"
+Homepage = "https://dataworkbook.ai"
 Repository = "https://github.com/buiapp/reaktiv-workbook"
 Issues = "https://github.com/buiapp/reaktiv-workbook/issues"
 Documentation = "https://github.com/buiapp/reaktiv-workbook/tree/main/docs"
@@ -50,9 +50,13 @@ test = [
 typecheck = ["pyright>=1.1.398", "types-psutil", "numpy>=1.26"]
 
 [project.scripts]
-reaktiv-workbook = "reaktiv_workbook.cli:command_main"
-reaktiv-workbook-server = "reaktiv_workbook.server:main"
-reaktiv-workbook-mcp = "reaktiv_workbook.mcp_server:main"
+dataworkbook = "dataworkbook.cli:command_main"
+dataworkbook-server = "dataworkbook.server:main"
+dataworkbook-mcp = "dataworkbook.mcp_server:main"
+# The earlier command names.
+reaktiv-workbook = "dataworkbook.cli:command_main"
+reaktiv-workbook-server = "dataworkbook.server:main"
+reaktiv-workbook-mcp = "dataworkbook.mcp_server:main"
 
 [tool.setuptools]
 package-dir = {"" = "python"}
@@ -62,7 +66,7 @@ where = ["python"]
 namespaces = false
 
 [tool.setuptools.package-data]
-reaktiv_workbook = ["skills/*/SKILL.md"]
+dataworkbook = ["skills/*/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]

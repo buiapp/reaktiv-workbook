@@ -1,7 +1,7 @@
 from dataclasses import replace
 import asyncio
 import numpy as np
-from reaktiv_workbook import CellDefinition, ReactiveWorkbook, SheetDocument
+from dataworkbook import CellDefinition, ReactiveWorkbook, SheetDocument
 
 
 def test_initialization_calls_function_cells_once_without_subscribing():
@@ -37,7 +37,7 @@ def test_initializer_roundtrip_and_native_model_are_per_instance():
     assert SheetDocument.loads(source).cells == doc.cells
     ns = {'__name__': 'input_test'}
     exec(source, ns)
-    model = next(v for v in ns.values() if isinstance(v, type) and getattr(v, '__reaktiv_workbook__', None))
+    model = next(v for v in ns.values() if isinstance(v, type) and getattr(v, '__dataworkbook__', None))
     a, b = model(), model()
     assert a.Sheet1.state() == [2, 3] and a.Sheet1.text() == 'hello'
     assert a.Sheet1.state() is not b.Sheet1.state()
@@ -97,7 +97,7 @@ def test_empty_input_and_native_assignment_preserve_signal_semantics():
     assert SheetDocument.loads(doc.dumps()).cells == doc.cells
     ns = {'__name__': 'empty_input'}
     exec(doc.dumps(), ns)
-    model = next(v for v in ns.values() if isinstance(v, type) and getattr(v, '__reaktiv_workbook__', None))
+    model = next(v for v in ns.values() if isinstance(v, type) and getattr(v, '__dataworkbook__', None))
     instance = model()
     instance.Sheet1.state = [1]
     assert instance.Sheet1.state() == [1]

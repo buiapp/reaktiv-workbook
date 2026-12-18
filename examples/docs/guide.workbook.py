@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #   "reaktiv>=0.25.0",
-#   "reaktiv-workbook>=0.1.0",
+#   "dataworkbook>=0.2.0",
 #   "pandas",
 #   "plotly",
 #   "matplotlib",
@@ -10,10 +10,10 @@
 # ]
 # ///
 
-"""A Reaktiv Workbook (Python format 2)."""
+"""A Data Workbook (Python format 2)."""
 
 from reaktiv import computed, field
-from reaktiv_workbook import (
+from dataworkbook import (
     Workbook,
     Worksheet,
     bind,
@@ -25,7 +25,7 @@ from reaktiv_workbook import (
 )
 
 
-class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
+class StartWorksheet(Worksheet["DataWorkbookGuideWorkbook"]):
     # loan amount in €
     loan = cell(
         "A1",
@@ -45,7 +45,7 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
     @cell("E1", label="guide_start")
     @markdown
     def guide_start(self):
-        return """# Reaktiv Workbook guide
+        return """# Data Workbook guide
 
         **Show it, chart it, make it interactive.** This guide is itself a workbook: every example on
         these pages is a live cell you can change. Open **Split** to see them next to the text.
@@ -370,7 +370,7 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         {{ self.workbook.Snippets.code_stars_note() }}
 
         Type `2` into `rating` and the stars follow. From the command line,
-        `reaktiv-workbook guide.workbook.py --set rating=5 --cell verdict` works without a browser.
+        `dataworkbook guide.workbook.py --set rating=5 --cell verdict` works without a browser.
 
 
         ---
@@ -519,7 +519,7 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
 
         {{ self.workbook.Snippets.code_file() }}
 
-        Check a workbook from the command line with `reaktiv-workbook guide.workbook.py --check`. This guide's code
+        Check a workbook from the command line with `dataworkbook guide.workbook.py --check`. This guide's code
         boxes are cells too — they live on the *Snippets* sheet.
 
         A Python script can use a worksheet with `SheetSession.load(path)`. Read values
@@ -613,7 +613,7 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         **Previous:** [8 · Math, diagrams, links, and the file](#note-guide_notes)"""
 
 
-class DataWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
+class DataWorksheet(Worksheet["DataWorkbookGuideWorkbook"]):
     @cell("A1", label="sales")
     @computed
     def sales(self):
@@ -657,7 +657,7 @@ class DataWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         return figure
 
 
-class HTMLWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
+class HTMLWorksheet(Worksheet["DataWorkbookGuideWorkbook"]):
     # revenue this year in €
     revenue_total = cell("A1", field(1234567), label="revenue_total")
 
@@ -702,7 +702,7 @@ class HTMLWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
     )
 
 
-class WidgetsWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
+class WidgetsWorksheet(Worksheet["DataWorkbookGuideWorkbook"]):
     @cell("A1", label="StarRating")
     @computed
     def StarRating(self):
@@ -754,7 +754,7 @@ class WidgetsWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         return "Loved it" if self.rating() >= 4 else "It was fine" if self.rating() >= 2 else "Not for me"
 
 
-class SnippetsWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
+class SnippetsWorksheet(Worksheet["DataWorkbookGuideWorkbook"]):
     @cell("A1", label="code_rate")
     @computed
     def code_rate(self):
@@ -894,11 +894,11 @@ class SnippetsWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
 @workbook_config(
     {
         "formatVersion": 2,
-        "name": "Reaktiv Workbook guide",
+        "name": "Data Workbook guide",
         "layout": {"noteOrder": ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9"]},
     }
 )
-class ReaktivWorkbookGuideWorkbook(Workbook):
+class DataWorkbookGuideWorkbook(Workbook):
     Start = worksheet(
         StartWorksheet,
         grid={"columns": 6, "rows": 12},
@@ -927,6 +927,6 @@ class ReaktivWorkbookGuideWorkbook(Workbook):
 
 
 if __name__ == "__main__":
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
 
     raise SystemExit(main([__file__]))

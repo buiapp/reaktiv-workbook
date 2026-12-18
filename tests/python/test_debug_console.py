@@ -7,10 +7,10 @@ import time
 import numpy as np
 import pandas as pd
 
-from reaktiv_workbook.cell_memory import value_memory
-from reaktiv_workbook.model import CellDefinition
-from reaktiv_workbook.runtime import RuntimeServer
-from reaktiv_workbook.workbook import ReactiveWorkbook
+from dataworkbook.cell_memory import value_memory
+from dataworkbook.model import CellDefinition
+from dataworkbook.runtime import RuntimeServer
+from dataworkbook.workbook import ReactiveWorkbook
 
 
 def test_console_uses_sheet_scoped_values_and_persists_debug_variables():

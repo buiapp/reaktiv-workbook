@@ -11,7 +11,7 @@ import {
 } from './sheet-file';
 import type { CellDefinition } from './sheet.types';
 
-describe('Reaktiv Workbook Python file format', () => {
+describe('Data Workbook Python file format', () => {
   it('round-trips workbook metadata and all cell primitives', () => {
     const document = createSheetDocument(
       'Forecast',
@@ -69,7 +69,7 @@ describe('Reaktiv Workbook Python file format', () => {
 
     expect(source).toContain('class ForecastWorkbook(Workbook):');
     // Format 2 imports only what the file uses.
-    expect(source).toMatch(/from reaktiv_workbook import \(?[^)]*?\bWorkbook\b/);
+    expect(source).toMatch(/from dataworkbook import \(?[^)]*?\bWorkbook\b/);
     expect(source).not.toMatch(/^\s+sheet,$|import [^\n(]*\bsheet\b/m); // the format-1 decorator
     expect(source).toContain('import pandas as pd\nfrom datetime import date');
     expect(source).not.toContain('"imports"');
@@ -247,7 +247,7 @@ describe('PEP 723 script metadata', () => {
       createSheetDocument('Deps', 2, 2, [], ['polars>=1'], undefined, {}, [], undefined, { python: '3.13' }),
     );
     expect(source.startsWith(
-      '# /// script\n# requires-python = "==3.13.*"\n# dependencies = [\n#   "reaktiv>=0.25.0",\n#   "reaktiv-workbook>=0.1.0",\n#   "polars>=1",\n# ]\n# ///\n',
+      '# /// script\n# requires-python = "==3.13.*"\n# dependencies = [\n#   "reaktiv>=0.25.0",\n#   "dataworkbook>=0.2.0",\n#   "polars>=1",\n# ]\n# ///\n',
     )).toBe(true);
   });
 

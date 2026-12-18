@@ -1,10 +1,11 @@
 {
   "include": [
+    "python/dataworkbook",
     "python/reaktiv_workbook"
   ],
   "exclude": [
     "**/__pycache__",
-    "python/reaktiv_workbook/web"
+    "python/dataworkbook/web"
   ],
   "pythonVersion": "3.12",
   "typeCheckingMode": "strict",

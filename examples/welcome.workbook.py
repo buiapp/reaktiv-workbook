@@ -2,15 +2,15 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #   "reaktiv>=0.25.0",
-#   "reaktiv-workbook>=0.1.0",
+#   "dataworkbook>=0.2.0",
 #   "plotly",
 # ]
 # ///
 
-"""A Reaktiv Workbook (Python format 2)."""
+"""A Data Workbook (Python format 2)."""
 
 from reaktiv import computed, field
-from reaktiv_workbook import (
+from dataworkbook import (
     Workbook,
     Worksheet,
     action,
@@ -21,7 +21,7 @@ from reaktiv_workbook import (
 )
 
 
-class WelcomeWorksheet(Worksheet["WelcomeToReaktivWorkbookWorkbook"]):
+class WelcomeWorksheet(Worksheet["WelcomeToDataWorkbookWorkbook"]):
     # price of one cup, in euros
     price = cell(
         "A1",
@@ -62,7 +62,7 @@ class WelcomeWorksheet(Worksheet["WelcomeToReaktivWorkbookWorkbook"]):
     @cell("E1", label="welcome")
     @markdown
     def welcome(self):
-        return """# Welcome to Reaktiv Workbook 👋
+        return """# Welcome to Data Workbook 👋
 
         A workbook is a **reactive model with notes**: you write down how things are calculated
         once, and every number, sentence and chart that depends on a value updates the moment you
@@ -141,7 +141,7 @@ class WelcomeWorksheet(Worksheet["WelcomeToReaktivWorkbookWorkbook"]):
     def reactivity(self):
         return """# 2 · Reactivity
 
-        When an input changes, Reaktiv Workbook knows exactly which cells read it. Only those
+        When an input changes, Data Workbook knows exactly which cells read it. Only those
         recompute — then the cells that read *them*, and so on.
 
         Change the cost per cup:
@@ -236,8 +236,8 @@ class WelcomeWorksheet(Worksheet["WelcomeToReaktivWorkbookWorkbook"]):
 
         - Press **Edit** to change cells and notes; **View** keeps the page clean for reading.
         - Try the other examples: a monthly budget, a trip planner, dashboards and planners.
-        - From a terminal: `reaktiv-workbook edit my.workbook.py` creates your own workbook, and
-          `reaktiv-workbook run my.workbook.py` shows it as an app."""
+        - From a terminal: `dataworkbook edit my.workbook.py` creates your own workbook, and
+          `dataworkbook run my.workbook.py` shows it as an app."""
 
     @cell("B7", label="sold")
     @computed
@@ -256,14 +256,14 @@ class WelcomeWorksheet(Worksheet["WelcomeToReaktivWorkbookWorkbook"]):
 @workbook_config(
     {
         "formatVersion": 2,
-        "name": "Welcome to Reaktiv Workbook",
+        "name": "Welcome to Data Workbook",
         "layout": {
             "noteOrder": ["E1", "E2", "E3", "E4", "E5", "E6"],
             "noteParents": {"E2": "E1", "E3": "E1", "E4": "E1", "E5": "E1", "E6": "E1"},
         },
     }
 )
-class WelcomeToReaktivWorkbookWorkbook(Workbook):
+class WelcomeToDataWorkbookWorkbook(Workbook):
     Welcome = worksheet(WelcomeWorksheet, grid={"columns": 8, "rows": 8})
 
     @action(label="Record a sale")
@@ -278,6 +278,6 @@ class WelcomeToReaktivWorkbookWorkbook(Workbook):
 
 
 if __name__ == "__main__":
-    from reaktiv_workbook.cli import main
+    from dataworkbook.cli import main
 
     raise SystemExit(main([__file__]))

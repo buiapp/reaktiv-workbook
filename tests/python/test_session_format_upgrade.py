@@ -5,7 +5,7 @@ import shutil
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
-from reaktiv_workbook import SheetDocument, WorkbookSession
+from dataworkbook import SheetDocument, WorkbookSession
 
 LEGACY = Path(__file__).parents[1] / 'fixtures/workbooks/legacy/coordinates.app.sheet.py'
 

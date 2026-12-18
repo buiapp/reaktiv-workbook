@@ -1,7 +1,7 @@
 /** File names and bundled-example URLs, without filesystem or kernel access. */
 
 /**
- * New workbooks are saved as `name.workbook.py`. Files from before the Reaktiv Workbook
+ * New workbooks are saved as `name.workbook.py`. Files from before the Data Workbook
  * rename (`name.sheet.py`) keep opening and saving under their own name.
  */
 export const WORKBOOK_SUFFIX = '.workbook.py';
