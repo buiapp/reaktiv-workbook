@@ -50,14 +50,16 @@ connect.
 ## 4. Write a note
 
 Select `deposit` and, in the cell panel, choose the **Slider** widget with min `50`,
-max `1000` and step `50`. Then switch to **Notes** and write:
+max `1000` and step `50`. Then switch to **Notes** and click **+**. The new
+page lives on the **Notes** worksheet. Use `Sheet1.` to refer to the calculator
+on your first worksheet.
 
 ```markdown
 # Savings plan
 
-[Monthly deposit: {{ deposit }}](#sheet-input:deposit)
+[Monthly deposit: {{ Sheet1.deposit }}](#sheet-input:Sheet1.deposit)
 
-After **{{ years }} years** you have **{{ f"{balance:,.0f}" }} €**.
+After **{{ Sheet1.years }} years** you have **{{ f"{Sheet1.balance:,.0f}" }} €**.
 ```
 
 `{{ … }}` shows a live value. The link shows `deposit` with its slider. Type `{{` in

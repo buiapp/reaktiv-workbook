@@ -7,6 +7,15 @@ The **Notes** view edits a note like a document: Markdown shortcuts work as you 
 (`# `, `- `, `**bold**`), selecting text shows a formatting toolbar, and `/` opens a
 menu of blocks (headings, lists, tables, images, code, math, live values).
 
+The notes list includes pages from every worksheet. Switching pages keeps your
+place in **Cells**, so in **Split** you can read a report alongside any worksheet.
+
+**New note** and **New subnote** put pages on a separate **Notes** worksheet.
+You can see it in **Cells**. If the name is already in use for data or a cell
+label, the workbook chooses a name like **Notes2**. Use the live value picker
+to reference another worksheet, or type the worksheet name, as in
+`{{ Sheet1.balance }}`. Bare names refer to the page's own worksheet.
+
 ## What you can write
 
 | Write | Result |
@@ -254,6 +263,13 @@ In the browser app, saving a workbook with images downloads a `.workbook.py.zip`
 containing the file and its images. Open the ZIP directly in the app.
 
 ## Organizing notes
+
+Opening a workbook leaves all pages in place. To gather existing pages on the
+Notes worksheet, start the workbook and open **Notes list options**. Choose
+**Move … pages to Notes**. This moves all pages outside the destination,
+including subnotes, and updates references. Grid text and headings stay in place.
+You can undo the whole move in one step. If two pages have the same cell label,
+rename one before moving them.
 
 - **+** in the notes list adds a page. Drag notes to reorder them, or onto another note
   to nest them.

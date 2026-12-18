@@ -256,3 +256,61 @@ async def test_move_expands_grid_for_full_tile_span_without_reinitializing_input
     assert (w.document.columns, w.document.rows) == (3, 3)
     assert w.value('B2') is value
     w.close()
+
+
+@pytest.mark.asyncio
+async def test_browser_consolidates_pages_across_sheets_and_preserves_scoped_links(monkeypatch):
+    import reaktiv_workbook.browser as browser
+
+    w = ReactiveWorkbook()
+    monkeypatch.setattr(browser, '_workbook', w)
+    doc = SheetDocument(sheet_name='Main', sheets=(SheetTab('Other'), SheetTab('Notes')), cells=(
+        CellDefinition('A1', 'input', '3', name='amount'),
+        CellDefinition('B1', 'markdown', '{{ amount + A1 }} [i](#sheet-input:A1?type=number) '
+                       '[i](#sheet-input:amount) [a](#cell-A1) [b](#cell-amount) '
+                       '[c](#note-Other!A2) [d](#note-Other.child) [e](#note-C1)', name='intro'),
+        CellDefinition('C1', 'markdown', '[a](#note-intro) [b](#note-Other.A2)'),
+        CellDefinition('Other!A2', 'markdown', '{{ Main.A1 }} [a](#note-Main.intro) '
+                       '[b](#note-Main.B1) [c](#cell-Main.A1)', name='child'),
+        CellDefinition('Other!B1', 'markdown', '[a](#note-A2)', view={'page': False}),
+        CellDefinition('Notes!A1', 'input', '99', name='amount'),
+        CellDefinition('Notes!B2', 'formula', 'Main.intro + Other.A2'),
+    ), note_order=('B1', 'Other!A2', 'C1'), note_parents={'Other!A2': 'B1'})
+    await w.load_document_async(doc)
+    result = json.loads(await browser.move_workbook_command(json.dumps({
+        'expectedRevision': w.revision, 'sourceId': 'B1', 'targetId': 'Notes!A2',
+        'noteTargets': {'B1': 'Notes!A2', 'Other!A2': 'Notes!A3'},
+    })))
+    assert result['graph']['workbookRevision'] == w.revision
+    sources = {c.id: c.source for c in w.document.cells}
+    assert sources['Notes!A2'] == ('{{ Main.amount + Main.A1 }} [i](#sheet-input:Main.A1?type=number) '
+        '[i](#sheet-input:Main.amount) [a](#cell-Main.A1) [b](#cell-Main.amount) '
+        '[c](#note-A3) [d](#note-child) [e](#note-Main.C1)')
+    assert sources['Notes!A3'] == '{{ Main.A1 }} [a](#note-intro) [b](#note-A2) [c](#cell-Main.A1)'
+    assert sources['C1'] == '[a](#note-Notes.intro) [b](#note-Notes.A3)'
+    assert sources['Other!B1'] == '[a](#note-Notes!A3)'
+    assert sources['Notes!B2'] == 'intro + A3'
+    assert w.document.note_order == ('Notes!A2', 'Notes!A3', 'C1')
+    assert w.document.note_parents == {'Notes!A3': 'Notes!A2'}
+    assert '6' in w.value('Notes!A2')
+    w.close()
+
+
+@pytest.mark.asyncio
+async def test_invalid_note_moves_leave_revision_and_definitions_untouched():
+    w = ReactiveWorkbook()
+    await w.load_document_async(SheetDocument(sheets=(SheetTab('Notes'),), cells=(
+        CellDefinition('A1', 'markdown', 'Page'),
+        CellDefinition('A2', 'markdown', 'Page 2'),
+        CellDefinition('A3', 'markdown', 'Cell note', view={'page': False}),
+        CellDefinition('Notes!A1', 'input', '1', view={'span': [2, 1]}),
+    )))
+    revision, original = w.revision, w.document
+    for targets in [{}, {'A2': 'Notes!A2'}, {'A1': 'Unknown!A1'}, {'A1': 'Notes!bad'},
+                    {'A1': 'Notes!A1'}, {'A1': 'Notes!B1'}, {'A1': 'Notes!A2', 'A2': 'Notes!A2'},
+                    {'A1': 'Notes!A2', 'A2': 'A4'}, {'A1': 'Notes!A2', 'A3': 'Notes!A3'},
+                    {'A1': 'Notes!A2', 'Notes!A1': 'Notes!A3'}, {'A1': 'Notes!A2', 'A2': 1}]:
+        with pytest.raises(MoveRejected):
+            await move_workbook(w, revision, 'A1', targets.get('A1', 'Notes!A2'), note_targets=targets)
+        assert w.revision == revision and w.document == original
+    w.close()

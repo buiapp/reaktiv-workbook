@@ -215,8 +215,9 @@ class RuntimeServiceStub {
 
   noteMoveDocument():void {}
   async moveWorkbookCells(cells:CellDefinition[],source:string,target:string,ids:string[] | undefined,
-    sheets:string[],imports:string[],code:string,document:SheetDocument) {
-    const moved=await this.moveCells(cells,source,target);
+    sheets:string[],imports:string[],code:string,document:SheetDocument,targets?:Record<string,string>) {
+    const moved = targets ? cells.map(cell => ({...cell, id: targets[cell.id] ?? cell.id}))
+      : await this.moveCells(cells,source,target);
     return {cells:moved,graph:await this.apply(moved,imports),actions:document.actions ?? []};
   }
 
@@ -1603,8 +1604,9 @@ describe('App', () => {
       expect(host.querySelector('.notes-empty')).toBeNull();
       const editor = fixture.debugElement.query(By.directive(MarkdownCellEditorComponent));
       expect(editor.componentInstance.source).toBe('# Workbook instructions');
-      expect(app.activeSheet()).toBe(noteId.includes('!') ? 'Guide' : '');
-      expect(app.selectedId()).toBe(noteId);
+      expect(editor.componentInstance.cellId).toBe(noteId);
+      expect(app.activeSheet()).toBe('');
+      expect(app.selectedId()).toBe('A1');
     };
     assertNote();
     expect(fixture.debugElement.query(By.directive(MarkdownCellEditorComponent)).componentInstance.readOnly).toBe(true);
@@ -1972,20 +1974,21 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     switchView(compiled, 'Cells');
+    (fixture.componentInstance as unknown as { switchSheet(sheet: string): void }).switchSheet('Notes');
     await vi.waitFor(() => expect(runtime.applyCalls.length).toBeGreaterThan(0));
     fixture.detectChanges();
-    // A new workbook: its note (A1) waits for its first value.
-    expect(compiled.querySelector('#cell-A1')?.classList).toContain('pending');
+    // The starter page (Notes!A1) waits for its first value.
+    expect(compiled.querySelector('[data-cell-id="Notes!A1"]')?.classList).toContain('pending');
 
-    for (const listener of runtime.progressListeners) listener({ event: 'start', cellId: 'A1' });
+    for (const listener of runtime.progressListeners) listener({ event: 'start', cellId: 'Notes!A1' });
     fixture.detectChanges();
-    expect(compiled.querySelector('#cell-A1')?.classList).toContain('running');
+    expect(compiled.querySelector('[data-cell-id="Notes!A1"]')?.classList).toContain('running');
 
     finish();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(compiled.querySelector('#cell-A1')?.classList).not.toContain('running');
-      expect(compiled.querySelector('#cell-A1')?.classList).not.toContain('pending');
+      expect(compiled.querySelector('[data-cell-id="Notes!A1"]')?.classList).not.toContain('running');
+      expect(compiled.querySelector('[data-cell-id="Notes!A1"]')?.classList).not.toContain('pending');
     });
   });
 
@@ -2255,22 +2258,59 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('places new notes outside resized footprints, including spans clipped by current grid dimensions', async () => {
+  it('creates notes and subnotes on a separate tab and preserves grid selection and spans', async () => {
     const fixture = createWithFinancialModel(); fixture.detectChanges(); await fixture.whenStable();
     const app = fixture.componentInstance as unknown as {
-      cells: ReturnType<typeof signal<CellDefinition[]>>; activeNoteId: ReturnType<typeof signal<string>>;
-      noteDraft: ReturnType<typeof signal<string>>; createNote(): void;
-      workbookCommands: WorkbookCommandQueue; rows(): number[];
+      cells: ReturnType<typeof signal<CellDefinition[]>>; activeNoteId(): string;
+      createNote(): void; createSubnote(parent: string): void; undo(): void; selectCell(id: string): void;
+      extraSheets(): string[]; activeSheet(): string; selectedId(): string; noteParents(): Record<string,string>;
+      layoutOf(sheet: string): {rows: number}; workbookCommands: WorkbookCommandQueue;
     };
-    await app.workbookCommands.run(async () => undefined);
-    const tile: CellDefinition = { id: 'A1', kind: 'input', source: '1', enabled: true, view: { span: [3, 3] } };
-    app.cells.set([tile]); app.activeNoteId.set(''); app.noteDraft.set('');
+    app.selectCell('B1');
+    const before = app.cells();
     app.createNote();
-    expect(app.activeNoteId()).toBe('D1');
-    await app.workbookCommands.run(async () => undefined);
-    app.cells.set([{ ...tile, view: { span: [50, 50] } }]); app.activeNoteId.set(''); app.noteDraft.set('');
+    expect(app.activeNoteId()).toBe('Notes!A1');
+    expect(app.cells().filter(cell => !cell.id.includes('!'))).toEqual(before);
+    expect(app.extraSheets()).toEqual(['Notes']);
+    app.undo();
+    expect(app.extraSheets()).toEqual([]);
     app.createNote();
-    expect(app.activeNoteId()).toBe('A51'); expect(app.rows().length).toBe(51);
+    app.cells.update(cells => cells.map(cell => cell.id === 'Notes!A1' ? {...cell, view: {span: [3, 50]}} : cell));
+    app.createSubnote('Notes!A1');
+    expect(app.activeNoteId()).toBe('Notes!A51');
+    expect(app.noteParents()['Notes!A51']).toBe('Notes!A1');
+    expect(app.layoutOf('Notes').rows).toBe(51);
+    expect(app.activeSheet()).toBe('');
+    expect(app.selectedId()).toBe('B1');
+    await app.workbookCommands.run(async () => undefined);
+    fixture.destroy();
+  });
+
+  it('moves only pages across worksheets on request and restores the hierarchy in one undo', async () => {
+    const fixture = createWithFinancialModel(); fixture.detectChanges(); await fixture.whenStable();
+    const app = fixture.componentInstance as unknown as {
+      openDocument(document: SheetDocument, start: boolean): void; selectNote(id: string): void;
+      moveNotePages(): Promise<void>; undo(): void; extraSheets(): string[]; activeNoteId(): string;
+      noteParents(): Record<string,string>; cells(): CellDefinition[]; workbookCommands: WorkbookCommandQueue;
+    };
+    const doc = createSheetDocument('Pages', 4, 5, [
+      {id: 'A1', kind: 'markdown', source: '# Grid title', enabled: true, view: {page: false}},
+      {id: 'B2', kind: 'markdown', source: '# Child', enabled: true},
+      {id: 'Notes!A1', kind: 'input', source: '10', enabled: true},
+      {id: 'Notes!C1', kind: 'markdown', source: '# Parent', enabled: true},
+    ]);
+    doc.sheets = [{name: 'Notes', grid: {columns: 4, rows: 5}, layout: {columnWidths: {}, rowHeights: {}}}];
+    doc.layout.noteParents = {B2: 'Notes!C1'};
+    app.openDocument(doc, false);
+    app.selectNote('B2');
+    expect(app.activeNoteId()).toBe('B2');
+    await app.moveNotePages();
+    expect(app.activeNoteId()).toBe('Notes!A2');
+    expect(app.noteParents()).toEqual({'Notes!A2': 'Notes!C1'});
+    expect(app.cells().map(cell => cell.id)).toContain('A1');
+    app.undo();
+    expect(app.noteParents()).toEqual({B2: 'Notes!C1'});
+    expect(app.activeNoteId()).toBe('B2');
     await app.workbookCommands.run(async () => undefined);
     fixture.destroy();
   });
@@ -2712,16 +2752,17 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     switchView(compiled, 'Cells');
+    (fixture.componentInstance as unknown as { switchSheet(sheet: string): void }).switchSheet('Notes');
     fixture.detectChanges();
 
-    (compiled.querySelector('#cell-A1') as HTMLElement).dispatchEvent(
+    (compiled.querySelector('[data-cell-id="Notes!A1"]') as HTMLElement).dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, clientX: 20, clientY: 20 }),
     );
     fixture.detectChanges();
     (compiled.querySelector('.color-swatch') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    const cell = compiled.querySelector('#cell-A1') as HTMLElement;
+    const cell = compiled.querySelector('[data-cell-id="Notes!A1"]') as HTMLElement;
     expect(cell.classList).toContain('colored');
     expect(cell.style.getPropertyValue('--cell-color')).toBe('#f7c6c7');
   });
@@ -2873,7 +2914,7 @@ describe('App', () => {
     app.selectCell('B1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(back().disabled).toBe(false);
     back().click(); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
-    expect(app.selectedId()).toBe('D1'); expect(app.viewMode()).toBe('graph');
+    expect(app.selectedId()).toBe('A1'); expect(app.viewMode()).toBe('graph');
     expect(forward().disabled).toBe(false);
     forward().click(); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(app.selectedId()).toBe('B1'); expect(app.viewMode()).toBe('graph');
@@ -2918,10 +2959,10 @@ describe('App', () => {
     app.selectCell('B1'); fixture.detectChanges(); await fixture.whenStable();
     const back = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true });
     document.body.dispatchEvent(back); fixture.detectChanges(); await fixture.whenStable();
-    expect(back.defaultPrevented).toBe(true); expect(app.selectedId()).toBe('D1');
+    expect(back.defaultPrevented).toBe(true); expect(app.selectedId()).toBe('A1');
     const editorKey = new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true });
     (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#inspector-name')!.dispatchEvent(editorKey);
-    expect(editorKey.defaultPrevented).toBe(false); expect(app.selectedId()).toBe('D1');
+    expect(editorKey.defaultPrevented).toBe(false); expect(app.selectedId()).toBe('A1');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true }));
     fixture.detectChanges(); await fixture.whenStable();
     expect(app.selectedId()).toBe('B1');
@@ -4504,7 +4545,7 @@ describe('App', () => {
     ]);
     document.sheets = [{name: 'Budget', grid: {columns: 2, rows: 3}, layout: {columnWidths: {}, rowHeights: {}}}];
     app.openDocument(document, null, false); await fixture.whenStable();
-    app.showSplit(); app.setSplitView(1, 'notes'); app.setSplitSheet(1, 'Budget');
+    app.showSplit(); app.setSplitView(1, 'notes'); app.selectSplitNote('Budget!A2', 1);
     fixture.detectChanges(); await fixture.whenStable();
     let editors = fixture.debugElement.queryAll(By.directive(MarkdownCellEditorComponent)).map(node => node.componentInstance as MarkdownCellEditorComponent);
     expect(editors.map(editor => editor.cellId)).toEqual(['A2', 'Budget!A2']);
@@ -4514,7 +4555,7 @@ describe('App', () => {
     app.activateSplitPane(0); fixture.detectChanges(); await fixture.whenStable();
     expect(app.cells().find(cell => cell.id === 'A2')?.source).toBe('# First edited');
     expect(app.cells().find(cell => cell.id === 'Budget!A2')?.source).toBe('# Budget edited');
-    app.setSplitSheet(1, ''); app.selectSplitNote('B2', 1); app.setPaneNoteZoom(1, 1.4);
+    app.selectSplitNote('B2', 1); app.setPaneNoteZoom(1, 1.4);
     fixture.detectChanges(); await fixture.whenStable();
     editors = fixture.debugElement.queryAll(By.directive(MarkdownCellEditorComponent)).map(node => node.componentInstance as MarkdownCellEditorComponent);
     expect(editors.map(editor => editor.source)).toEqual(['# First edited', '# Other first-sheet note']);

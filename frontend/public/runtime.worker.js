@@ -169,7 +169,7 @@ async function handleRequest(request, received) {
 
     if (request.type === 'move-workbook') {
       pyodide.globals.set('_move_command', JSON.stringify({expectedRevision:request.expectedRevision,
-        sourceId:request.sourceId,targetId:request.targetId,sourceIds:request.sourceIds}));
+        sourceId:request.sourceId,targetId:request.targetId,sourceIds:request.sourceIds,noteTargets:request.noteTargets}));
       try {
         const serialized = await pyodide.runPythonAsync('await move_workbook_command(_move_command)');
         reply({id:request.id,type:'result',result:JSON.parse(String(serialized))});

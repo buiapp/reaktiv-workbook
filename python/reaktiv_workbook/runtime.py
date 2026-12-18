@@ -163,7 +163,7 @@ class RuntimeServer:
             from .moves import move_workbook
             return await move_workbook(self.workbook, _string(payload, "expectedRevision"),
                 _string(payload, "sourceId"), _string(payload, "targetId"),
-                _optional_strings(payload, "sourceIds", "an array of strings"))
+                _optional_strings(payload, "sourceIds", "an array of strings"), payload.get("noteTargets"))
         if path == "/v1/cell-memory":
             return self.workbook.cell_memory()
         if path == "/v1/console":

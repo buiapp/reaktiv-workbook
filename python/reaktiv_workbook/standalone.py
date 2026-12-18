@@ -11,7 +11,7 @@ import webbrowser
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .agent_bridge import AgentBridge, token_path
-from .model import WORKBOOK_SUFFIX, CellDefinition, SheetDocument, is_workbook_filename, workbook_stem
+from .model import WORKBOOK_SUFFIX, CellDefinition, SheetDocument, SheetTab, is_workbook_filename, workbook_stem
 from .session import WorkbookSession
 
 
@@ -82,11 +82,11 @@ STARTER_NOTE = """# New workbook
 
 Cells hold values and calculations. Move the slider: everything that uses it updates.
 
-[Quantity: {{ quantity }}](#sheet-input:quantity?type=range&min=0&max=20&step=1)
+[Quantity: {{ Sheet1.quantity }}](#sheet-input:Sheet1.quantity?type=range&min=0&max=20&step=1)
 
-[Price: {{ price }}](#sheet-input:price?type=number&min=0&step=0.5)
+[Price: {{ Sheet1.price }}](#sheet-input:Sheet1.price?type=number&min=0&step=0.5)
 
-**Total: {{ total }}**
+**Total: {{ Sheet1.total }}**
 
 Open **Cells** to see the Python behind these values and add your own. Save with Ctrl+S:
 everything is written to this one Python file.
@@ -97,8 +97,8 @@ with `reaktiv-workbook new --from welcome`."""
 
 def starter_document(name: str) -> SheetDocument:
     """A new workbook: a small working model that shows inputs, a formula and a note."""
-    return SheetDocument(name=name, cells=(
-        CellDefinition('A1', 'markdown', STARTER_NOTE, name='overview'),
+    return SheetDocument(name=name, sheets=(SheetTab('Notes'),), cells=(
+        CellDefinition('Notes!A1', 'markdown', STARTER_NOTE, name='overview'),
         CellDefinition('B1', 'input', '3', name='quantity', view={
             'widget': {'type': 'range', 'min': 0, 'max': 20, 'step': 1, 'label': 'Quantity'}}),
         CellDefinition('B2', 'input', '4.5', name='price', view={

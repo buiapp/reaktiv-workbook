@@ -140,6 +140,7 @@ class MoveCellsRequest(RequestModel):
 
 
 class MoveWorkbookRequest(RequestModel):
+    note_targets: dict[str, str] | None = None
     expected_revision: str
     source_id: str
     target_id: str

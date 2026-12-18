@@ -210,7 +210,7 @@ async def move_workbook_command(serialized: str) -> str:
     selected = string_list(value["sourceIds"]) if value.get("sourceIds") is not None else None
     if value.get("sourceIds") is not None and selected is None:
         raise TypeError("sourceIds must be an array of strings")
-    return _encode_result(await move_workbook(_workbook, revision, source, target, selected))
+    return _encode_result(await move_workbook(_workbook, revision, source, target, selected, value.get("noteTargets")))
 
 
 def queue_action_inputs(run_id: str, serialized_sources: str) -> str:

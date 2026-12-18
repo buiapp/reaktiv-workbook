@@ -51,7 +51,8 @@ def check_effect_trigger(trigger: object, cell_id: str) -> None:
         raise ValueError(f"Invalid effect trigger for {cell_id}: {trigger!r}")
 MARKDOWN_INTERPOLATION = re.compile(r"\{\{(.*?)\}\}", re.DOTALL)
 MARKDOWN_CELL_LINK = re.compile(
-    r"(?P<prefix>#(?:sheet-input:|cell-|note-))(?P<cell>(?:[A-Za-z_][A-Za-z0-9_]*!)?[A-Z]+[1-9][0-9]*)(?=[?)\s#'\">]|$)"
+    r"(?P<prefix>#(?:sheet-input:|cell-|note-))"
+    r"(?P<cell>(?:[A-Za-z_][A-Za-z0-9_]*[.!])?[A-Za-z_][A-Za-z0-9_]*)(?=[?)\s#'\">]|$)"
 )
 CELL_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -413,7 +414,6 @@ def move_cells(
     """Move or swap cell identities while preserving references to moved content."""
 
     normalized = normalize_cells(cells)
-    aliases = {qualify(split_cell_id(c.id)[0], c.name): c.id for c in normalized if c.name}
     if source_id == target_id:
         return normalized
     if not any(cell.id == source_id for cell in normalized):
@@ -421,24 +421,7 @@ def move_cells(
     coordinates = {source_id: target_id}
     if any(cell.id == target_id for cell in normalized):
         coordinates[target_id] = source_id
-    validate_cell_placements(normalized, coordinates)
-
-    moved: list[CellDefinition] = []
-    for cell in normalized:
-        try:
-            source = cell.source
-            scope_sheet, scope_sheets = split_cell_id(cell.id)[0], _sheet_map(sheets, normalized)
-            if cell.kind == "markdown":
-                source = _rewrite_markdown_references(source, coordinates, scope_sheet, scope_sheets, split_cell_id(coordinates.get(cell.id, cell.id))[0], aliases)
-            else:
-                source = _rewrite_python(source, coordinates, scope_sheet, scope_sheets, split_cell_id(coordinates.get(cell.id, cell.id))[0], aliases)
-        except (IndentationError, tokenize.TokenError) as error:
-            raise ValueError(
-                f"Cannot safely move cells while {cell.id} has incomplete Python source: {error}"
-            ) from error
-        view = _rewrite_widget_view(cell.view, lambda expression: _rewrite_python(expression, coordinates, scope_sheet, scope_sheets, split_cell_id(coordinates.get(cell.id, cell.id))[0], aliases), coordinates)
-        moved.append(replace(cell, id=coordinates.get(cell.id, cell.id), source=source, view=view, params=_rewrite_python(cell.params, coordinates, scope_sheet, scope_sheets, split_cell_id(coordinates.get(cell.id, cell.id))[0], aliases) if cell.params is not None else None, computation=_rewrite_python(cell.computation, coordinates, scope_sheet, scope_sheets, split_cell_id(coordinates.get(cell.id, cell.id))[0], aliases, frozenset({"source", "previous"})) if cell.computation is not None else None))
-    return normalize_cells(moved)
+    return move_cell_positions(normalized, coordinates, sheets)
 
 
 def move_cell_group(
@@ -452,7 +435,6 @@ def move_cell_group(
     sheet of ``target_id``) — and rewrite coordinate references atomically."""
 
     normalized = normalize_cells(cells)
-    aliases = {qualify(split_cell_id(c.id)[0], c.name): c.id for c in normalized if c.name}
     selected = set(source_ids)
     if not selected:
         return normalized
@@ -480,6 +462,19 @@ def move_cell_group(
         if next_column < 1 or next_row < 1:
             raise ValueError("The selection cannot be moved outside the sheet")
         coordinates[cell_id] = qualify(target_sheet, f"{_column_name(next_column)}{next_row}")
+    return move_cell_positions(normalized, coordinates, sheets)
+
+
+def move_cell_positions(
+    normalized: tuple[CellDefinition, ...],
+    coordinates: Mapping[str, str],
+    sheets: Optional[Sequence[str]],
+) -> tuple[CellDefinition, ...]:
+    """Apply a simultaneous relocation of existing cells and rewrite references once."""
+    aliases = {qualify(split_cell_id(c.id)[0], c.name): c.id for c in normalized if c.name}
+    existing = {cell.id for cell in normalized}
+    selected = set(coordinates)
+    scope_sheets = _sheet_map(sheets, normalized)
     destinations = set(coordinates.values())
     if len(destinations) != len(coordinates):
         raise ValueError("The selection has overlapping destinations")
@@ -494,7 +489,7 @@ def move_cell_group(
     for cell in normalized:
         try:
             source = cell.source
-            scope_sheet, scope_sheets = split_cell_id(cell.id)[0], _sheet_map(sheets, normalized)
+            scope_sheet = split_cell_id(cell.id)[0]
             to_sheet = split_cell_id(coordinates[cell.id])[0] if cell.id in coordinates else None
             if cell.kind == "markdown":
                 source = _rewrite_markdown_references(
@@ -835,36 +830,30 @@ def _rewrite_markdown_references(
         source,
     )
 
-    def link(match: re.Match[str]) -> str:
-        # Links hold full ids; a bare coordinate is on the note's own sheet.
-        cell = match.group("cell")
-        target = cell if "!" in cell else qualify(sheet, cell)
-        moved = coordinates.get(target, target)
-        if moved == target and destination == sheet:
-            return match.group(0)
-        new_sheet, coordinate = split_cell_id(moved)
-        return match.group("prefix") + (coordinate if new_sheet == destination else moved)
-
-    source = MARKDOWN_CELL_LINK.sub(link, source)
     scope = ReferenceScope(aliases or {}, sheet, sheets or {DEFAULT_SHEET_NAME: ""})
     first = next((name for name, prefix in scope.sheets.items() if prefix == ""), DEFAULT_SHEET_NAME)
-    labels = {target: split_cell_id(key)[1] for key, target in (aliases or {}).items()}
-    def label_link(match: re.Match[str]) -> str:
-        reference = match.group(2)
-        namespace, dot, attribute = reference.partition(".")
-        target = scope.qualified(namespace, attribute) if dot else scope.label(reference)
+
+    def link(match: re.Match[str]) -> str:
+        prefix, reference = match.group("prefix", "cell")
+        namespace, separator, name = reference.replace("!", ".").rpartition(".")
+        target = (scope.qualified(namespace, name) if separator
+                  else scope.coordinate(name) or scope.label(name))
         if target is None:
             return match.group(0)
         moved = coordinates.get(target, target)
-        if split_cell_id(moved)[0] == split_cell_id(target)[0] and destination == sheet:
+        new_sheet, coordinate = split_cell_id(moved)
+        is_coordinate = name == split_cell_id(target)[1]
+        if destination == sheet and (moved == target or (
+            not is_coordinate and new_sheet == split_cell_id(target)[0]
+        )):
             return match.group(0)
-        label = labels.get(target)
-        if label is None or reference.split(".")[-1] != label:
-            return match.group(1) + relative_reference(destination, moved, first)
-        target_sheet = split_cell_id(moved)[0]
-        text = label if target_sheet == destination else f"{target_sheet or first}.{label}"
-        return match.group(1) + text
-    return re.sub(r"(#(?:sheet-input:|note-))([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)(?=[?)\s\"'#]|$)", label_link, source)
+        # Cell and note ids may use Sheet!A1. The first sheet has no id
+        # prefix, so use its explicit name across sheets. Widgets use dots.
+        if is_coordinate and new_sheet and new_sheet != destination and prefix != "#sheet-input:" and "." not in reference:
+            return prefix + moved
+        return prefix + relative_reference(destination, qualify(new_sheet, coordinate if is_coordinate else name), first)
+
+    return MARKDOWN_CELL_LINK.sub(link, source)
 
 
 def _normalize_packages(packages: Iterable[str]) -> tuple[str, ...]:

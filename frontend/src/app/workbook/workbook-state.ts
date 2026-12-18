@@ -72,7 +72,8 @@ export class WorkbookState {
     return dependencies;
   });
 
-  constructor(cells: CellDefinition[] = []) {
+  constructor(cells: CellDefinition[] = [], extraSheets: string[] = []) {
+    this.extraSheets.set(extraSheets);
     this.cells = signal(cells);
   }
 }

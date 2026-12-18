@@ -485,6 +485,7 @@ export class RuntimeService {
   async moveWorkbookCells(
     cells:CellDefinition[], sourceId:string, targetId:string, sourceIds:string[] | undefined,
     sheets:string[], imports:string[], code:string, document:SheetDocument,
+    noteTargets?: Record<string, string>,
   ):Promise<{cells:CellDefinition[]; graph:GraphResult; actions:ActionDefinition[]}> {
     if (this.moveNeedsReview) throw new Error('The previous move needs review. Refresh or explicitly reapply the workbook before moving cells again.');
     const generation=this.usageGeneration;
@@ -497,13 +498,14 @@ export class RuntimeService {
     const revision=this.workbookRevision;
     if (!revision) {
       // No capability token: old kernel. Never retry an uncertain new command.
+      if (noteTargets !== undefined) throw new Error("Update the kernel to move note pages together.");
       const moved=await this.moveCells(base,sourceId,targetId,sourceIds,sheets);
       const graph=await this.apply(moved,imports,sheets,code,true,{...document,cells:moved});
       return {cells:mergeDefinitions(moved,graph.cellChanges),graph,actions:document.actions ?? []};
     }
     this.status.set('running');
     this.statusMessage.set('Moving cells');
-    const payload={expectedRevision:revision,sourceId,targetId,sourceIds};
+    const payload={expectedRevision:revision,sourceId,targetId,sourceIds,noteTargets};
     try {
       const reply=(this.usesHttpKernel()
         ? await this.remoteRequest<MoveCommandReply>('/v1/move-workbook',payload)

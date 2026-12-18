@@ -87,6 +87,39 @@ describe('live move commands', () => {
         }
       },
     );
+  it.each([false, true])('sends note targets atomically or refuses a legacy kernel (legacy=%s)', async (legacy) => {
+    const commands: Record<string, unknown>[] = [];
+    globalThis.fetch = vi.fn(async (input, init) => {
+      const path = String(input).split('/').at(-1)!;
+      if (path === 'move-workbook' || path === 'move-cells') {
+        commands.push(JSON.parse(String(init?.body)));
+        return Response.json({
+          patches: [
+            { previousId: 'A1', changes: { id: 'B1' } },
+            { previousId: 'A2', changes: { id: 'B2' } },
+          ],
+          actions: [],
+          graph: { ...base, workbookRevision: 'second' },
+        });
+      }
+      return Response.json(path === 'progress' ? { seq: 0, events: [] }
+        : { ...base, workbookRevision: legacy ? undefined : 'first' });
+    });
+    const service = new RuntimeService();
+    await service.configureKernel('remote', 'http://localhost:8765', [], {});
+    const pages: CellDefinition[] = ['A1', 'A2'].map(id => ({ id, kind: 'markdown', source: id, enabled: true }));
+    const noteTargets = { A1: 'B1', A2: 'B2' };
+    const move = service.moveWorkbookCells(pages, 'A1', 'B1', undefined, ['Sheet1'], [], '',
+      { ...document, cells: pages }, noteTargets);
+    if (legacy) {
+      await expect(move).rejects.toThrow('Update the kernel');
+      expect(commands).toEqual([]);
+    } else {
+      expect((await move).cells.map(cell => cell.id)).toEqual(['B1', 'B2']);
+      expect(commands).toEqual([{ expectedRevision: 'first', sourceId: 'A1', targetId: 'B1', noteTargets }]);
+    }
+  });
+
   it('does not retry, fall back, or automatically resync after a stale command', async () => {
     const calls: string[] = [];
     globalThis.fetch = vi.fn(async (input) => {

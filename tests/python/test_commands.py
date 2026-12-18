@@ -273,6 +273,9 @@ def test_new_creates_a_working_starter_and_opens_it_directly(tmp_path, web_root,
     assert 'Created untitled.workbook.py' in output and 'new=1' not in output
     with SheetSession.load(path) as session:
         assert session.values.total() == 13.5
+    starter = SheetDocument.load(path)
+    assert starter.sheet_names == ('Sheet1', 'Notes')
+    assert [cell.id for cell in starter.cells if cell.kind == 'markdown'] == ['Notes!A1']
     # `new` never overwrites; `edit` reopens the starter.
     assert command_main(['new', '--headless']) == 2
     assert 'already exists' in capsys.readouterr().err

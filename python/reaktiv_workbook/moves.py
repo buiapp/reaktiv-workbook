@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 from time import perf_counter
-from .model import cell_coordinates, move_cells, move_cell_group, translate_cell_id
+from .model import CELL_ID, CellDefinition, move_cell_positions, cell_coordinates, move_cells, move_cell_group, translate_cell_id
 from .sheets import split_cell_id
 from .narrowing import as_mapping, as_sequence
 from .actions import ActionDefinition, rewrite_action_handles
@@ -17,9 +17,32 @@ class MoveRejected(ValueError):
     """Planning failed before the live workbook was changed; another move is safe."""
 
 
+def _note_positions(
+    targets: object, before: dict[str, CellDefinition], sheets: tuple[str, ...],
+    source_id: str, target_id: str, source_ids: list[str] | None,
+) -> dict[str, str]:
+    mapping = as_mapping(targets)
+    if not mapping or source_ids is not None or mapping.get(source_id) != target_id:
+        raise ValueError("noteTargets must include the anchor move and cannot accompany sourceIds")
+    destination = split_cell_id(target_id)[0]
+    if destination and destination not in sheets[1:]:
+        raise ValueError("Unknown note destination sheet")
+    positions: dict[str, str] = {}
+    for source, target in mapping.items():
+        cell = before.get(source)
+        if cell is None or cell.kind != "markdown" or (cell.view or {}).get("page") is False:
+            raise ValueError(f"{source} is not a note page")
+        if not isinstance(target, str) or not CELL_ID.fullmatch(target) or split_cell_id(target)[0] != destination:
+            raise ValueError("All note targets must be cell ids on a single sheet")
+        if target in before:
+            raise ValueError(f"Note destination {target} is occupied")
+        positions[source] = target
+    return positions
+
+
 async def move_workbook(
     workbook: ReactiveWorkbook, expected_revision: str, source_id: str,
-    target_id: str, source_ids: list[str] | None = None,
+    target_id: str, source_ids: list[str] | None = None, note_targets: object = None,
 ) -> dict[str, Any]:
     started = perf_counter()
     if expected_revision != workbook.revision:
@@ -27,11 +50,14 @@ async def move_workbook(
     document = workbook.document
     try:
         before = {cell.id: cell for cell in document.cells}
-        moved = (move_cell_group(document.cells, source_ids, source_id, target_id, document.sheet_names)
-                 if source_ids else move_cells(document.cells, source_id, target_id, document.sheet_names))
-        if source_ids:
+        if note_targets is not None:
+            positions = _note_positions(note_targets, before, document.sheet_names, source_id, target_id, source_ids)
+            moved = move_cell_positions(document.cells, positions, document.sheet_names)
+        elif source_ids:
+            moved = move_cell_group(document.cells, source_ids, source_id, target_id, document.sheet_names)
             positions = {key: translate_cell_id(key, source_id, target_id) for key in source_ids}
         else:
+            moved = move_cells(document.cells, source_id, target_id, document.sheet_names)
             positions = {source_id: target_id}
             if target_id in before and target_id != source_id:
                 positions[target_id] = source_id

@@ -165,10 +165,16 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         enter its formula in the code editor, then change its value through a control or
         the inspector. A dependency change resets the override; the formula stays intact.
         **Reset to derived value** is available in the inspector and overridden note widgets.
-        Overrides survive saves and undo. **Split** can pair Notes, Cells or Graph, with a view
-        and worksheet picker in each pane. Choose Cells twice to compare worksheets, or
-        Notes twice to read two notes. The sheets can be the same or different; each
-        pane scrolls and zooms independently. Cell zoom is inside Cells.
+        Overrides survive saves and undo.
+
+        **Split** can pair Notes, Cells or Graph. Each pane scrolls and zooms independently.
+        Choose Cells twice to compare worksheets, or Notes twice to read two pages.
+        A Notes pane can show any page in the workbook without switching your grid.
+
+        New notes and subnotes go on a separate **Notes** worksheet. Use the live value
+        picker to insert a reference such as `Sheet1.quantity` from another sheet.
+        Existing pages stay where they are. To gather them on one worksheet, choose
+        **Move pages to Notes** in **Notes list options**. You can undo the move.
 
         **Equality** in the inspector controls when a value counts as changed. The default
         compares value and type; **Identity** compares Python objects; **Always treat as changed**

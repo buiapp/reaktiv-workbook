@@ -29,6 +29,7 @@ import { setPathsInWorkbookFolder } from './widget-host';
 import { WorkbookState } from './workbook/workbook-state';
 import { shareCellResults } from './workbook/result-sharing';
 import { affectedCellIds, cloneCells, isNotePage, sameCell, sameComputation, sortCells } from './workbook/cell-model';
+import { noteWorksheet, pageAllocator } from './notes/note-worksheet';
 import { newProjectCells, type NewProjectTemplate } from './workbook/project-templates';
 import { WORKBOOK_SUFFIX, exampleAssetUrl, fileNameFromPath, fileStem } from './files/workbook-paths';
 import { isNoteSort, markdownTitle, sortNotes, type NoteSort } from './notes/note-model';
@@ -340,7 +341,7 @@ function readEditorExpanded(): boolean {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class App implements OnInit, OnDestroy {
-  private readonly workbookState = new WorkbookState(cloneCells(STARTER_CELLS));
+  private readonly workbookState = new WorkbookState(cloneCells(STARTER_CELLS), ['Notes']);
   private readonly noteRenderer = new NoteRenderer();
   protected readonly cellTypes = CELL_TYPES;
   protected graphTypeColor(kind: keyof typeof CELL_TYPES): string { return CELL_TYPES[kind].color; }
@@ -429,9 +430,9 @@ export class App implements OnInit, OnDestroy {
   protected readonly newProjectOpen = signal(false);
   protected readonly cells = this.workbookState.cells;
   protected readonly graph = this.workbookState.graph;
-  protected readonly selectedId = signal(STARTER_NOTE.id);
-  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set([STARTER_NOTE.id]));
-  private selectionAnchor = STARTER_NOTE.id;
+  protected readonly selectedId = signal('A1');
+  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set(['A1']));
+  private selectionAnchor = 'A1';
   protected readonly activeNoteId = signal(STARTER_NOTE.id);
   protected readonly noteDraft = signal(STARTER_NOTE.source);
   protected readonly hasUndo = signal(false);
@@ -562,9 +563,9 @@ export class App implements OnInit, OnDestroy {
   private paneContent(sheet: string, index: number) {
     const layout = this.layoutOf(sheet);
     const columns = makeColumns(layout.columns), rows = makeRows(layout.rows);
-    const notes = this.notePages().filter(note => splitCellId(note.id)[0] === sheet);
+    const notes = this.orderedNotes();
     const requested = index < 0 ? this.activeNoteId() : this.splitNotes()[index];
-    const note = notes.find(note => note.id === requested) ?? notes[0];
+    const note = notes.find(note => note.id === requested) ?? this.firstListedNote();
     const source = note?.id === this.activeNoteId() ? this.noteDraft() : note?.source ?? '';
     return {
       columnWidths: layout.columnWidths, rowHeights: layout.rowHeights,
@@ -586,7 +587,10 @@ export class App implements OnInit, OnDestroy {
     if (this.viewMode() !== 'split' || index < 0) return;
     const pane = this.workspacePanes()[index];
     this.activeSplitPane.set(index);
-    if (this.activeSheet() !== pane.sheet) this.switchSheet(pane.sheet);
+    if (this.splitViews()[index] !== 'notes') {
+      if (this.activeSheet() !== pane.sheet) this.switchSheet(pane.sheet);
+      return;
+    }
     if (pane.noteId && this.activeNoteId() !== pane.noteId) {
       this.commitNoteDraftIfNeeded();
       this.activeNoteId.set(pane.noteId);
@@ -599,7 +603,6 @@ export class App implements OnInit, OnDestroy {
     if (!this.sheetTabs().some(tab => tab.prefix === sheet)) return;
     this.commitNoteDraftIfNeeded();
     this.splitSheets.update(sheets => sheets.map((current, position) => position === index ? sheet : current));
-    this.splitNotes.update(notes => notes.map((current, position) => position === index ? '' : current));
     this.activateSplitPane(index);
   }
 
@@ -650,7 +653,7 @@ export class App implements OnInit, OnDestroy {
     if (this.viewMode() !== 'split') return;
     const index = this.activeSplitPane();
     const noteId = this.activeNoteId();
-    if (this.definitionAt(noteId)?.kind === 'markdown' && splitCellId(noteId)[0] === this.splitSheets()[index] && this.splitNotes()[index] !== noteId) {
+    if (this.splitViews()[index] === 'notes' && this.definitionAt(noteId)?.kind === 'markdown' && this.splitNotes()[index] !== noteId) {
       this.splitNotes.update(notes => notes.map((current, position) => position === index ? noteId : current));
     }
   });
@@ -746,7 +749,7 @@ export class App implements OnInit, OnDestroy {
     kind,
     label: kind === 'input' ? 'Input signal' : kind === 'formula' ? 'Computed formula' : CELL_TYPES[kind].label,
   }));
-  protected editorKind: CellKind = 'markdown';
+  protected editorKind: CellKind = 'input';
   protected editorName = '';
   /** Type hint of the formula being edited (`float`, `pd.DataFrame`). */
   protected editorAnnotation = '';
@@ -785,7 +788,7 @@ export class App implements OnInit, OnDestroy {
     this.formulaExpanded.set(false);
   }
 
-  protected editorSource = STARTER_NOTE.source;
+  protected editorSource = '';
   protected editorColor = '';
   protected packageSource = '';
   protected importSource = '';
@@ -1165,9 +1168,11 @@ export class App implements OnInit, OnDestroy {
     const panes = views.map((view, index) => {
       const sheet = mode === 'split' ? this.splitSheets()[index] : this.activeSheet();
       const requested = mode === 'split' ? this.splitNotes()[index] : this.activeNoteId();
-      const notes = view === 'notes' ? this.notePages().filter(note => splitCellId(note.id)[0] === sheet) : [];
-      const note = notes.find(note => note.id === requested) ?? notes[0];
-      return { index, view, worksheet: sheet || this.sheetName(), note: note ? cell(note.id) : null };
+      const note = view === 'notes'
+        ? this.notePages().find(page => page.id === requested) ?? this.firstListedNote()
+        : undefined;
+      const worksheet = (note ? splitCellId(note.id)[0] : sheet) || this.sheetName();
+      return { index, view, worksheet, note: note ? cell(note.id) : null };
     });
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusedTile = focused?.closest<HTMLElement>('[data-cell-id]')?.dataset['cellId'];
@@ -1334,9 +1339,10 @@ export class App implements OnInit, OnDestroy {
       this.selectCell(note.id);
       return;
     }
-    const view = this.viewMode();
-    this.selectNote(note.id);
-    if (view === 'split') this.viewMode.set('split');
+    const index = this.splitViews()[this.activeSplitPane()] === 'notes'
+      ? this.activeSplitPane() : this.splitViews().indexOf('notes');
+    if (this.viewMode() === 'split' && index >= 0) this.selectSplitNote(note.id, index);
+    else this.selectNote(note.id);
   }
 
   private readonly actionWorkspace = new ActionWorkspace({
@@ -4112,13 +4118,8 @@ export class App implements OnInit, OnDestroy {
     if (note !== undefined) {
       this.activeNoteId.set(note.id);
       this.noteDraft.set(note.source);
-      this.selectCell(note.id);
     }
     this.viewMode.set('notes');
-    if (note && splitCellId(note.id)[0] !== this.activeSheet()) {
-      this.switchSheet(splitCellId(note.id)[0]);
-      this.selectCell(note.id);
-    }
   }
 
   protected showSplit(): void {
@@ -4173,7 +4174,7 @@ export class App implements OnInit, OnDestroy {
     this.commitNoteDraftIfNeeded();
     const note = this.notePages().find(note => note.id === id);
     if (!note) return;
-    this.setSplitSheet(index, splitCellId(id)[0]);
+    this.activeSplitPane.set(index);
     this.splitNotes.update(notes => notes.map((current, position) => position === index ? id : current));
     this.activeNoteId.set(id);
     this.noteDraft.set(note.source);
@@ -4181,14 +4182,8 @@ export class App implements OnInit, OnDestroy {
 
   protected selectNote(cellId: string): void {
     this.commitNoteDraftIfNeeded();
-    // Notes live on sheets; keep the grid on the note's sheet for Note + cells.
-    const [noteSheet] = splitCellId(cellId);
-    if (noteSheet !== this.activeSheet() && this.definitionAt(cellId) !== undefined) {
-      this.switchSheet(noteSheet);
-    }
     this.activeNoteId.set(cellId);
     this.noteDraft.set(this.definitionAt(cellId)?.source ?? '');
-    this.selectCell(cellId);
     this.viewMode.set('notes');
     // On a small screen the list is a drawer over the page: close it once a note is chosen.
     if (window.innerWidth <= 700) this.notesSidebarCollapsed.set(true);
@@ -4219,16 +4214,15 @@ export class App implements OnInit, OnDestroy {
   }
 
   protected createNote(parent?: string): void {
-    if (!this.requireKernel()) return;
+    if (this.appRun() || !this.requireKernel()) return;
     this.notesEditing.set(true);
     this.commitNoteDraftIfNeeded();
-    let target = this.firstEmptyCellId();
-    if (target === null) {
-      const row = Math.max(this.rows().length, this.occupiedExtent().rows) + 1;
-      target = qualifyCellId(this.activeSheet(), `A${row}`);
-      this.growSheetToFit(this.activeSheet(), [target]);
-    }
-    this.recordHistory();
+    const sheet = this.notesSheet();
+    const target = pageAllocator(sheet, this.cells(), this.agentDraftIds())();
+    this.recordHistory(true, 'New note', sheet);
+    this.ensureNotesSheet(sheet);
+    this.growSheetToFit(sheet, [target]);
+    this.noteQuery.set('');
     this.cells.update((cells) =>
       sortCells([
         ...cells,
@@ -4243,8 +4237,9 @@ export class App implements OnInit, OnDestroy {
     if (parent) this.noteParents.update(parents => ({...parents, [target]: parent}));
     this.activeNoteId.set(target);
     this.noteDraft.set('# Untitled note\n\nStart writing…');
-    this.selectCell(target);
-    this.viewMode.set('notes');
+    if (this.viewMode() === 'split' && this.splitViews()[this.activeSplitPane()] === 'notes') {
+      this.selectSplitNote(target);
+    } else this.viewMode.set('notes');
     void this.evaluateGraph();
   }
 
@@ -4318,8 +4313,6 @@ export class App implements OnInit, OnDestroy {
   }
   protected createSubnote(parent: string): void {
     if (!this.requireKernel()) return;
-    const [sheet] = splitCellId(parent);
-    if (sheet !== this.activeSheet()) this.switchSheet(sheet);
     this.createNote(parent);
   }
   protected readonly noteSort = signal<NoteSort>('manual');
@@ -4485,6 +4478,7 @@ export class App implements OnInit, OnDestroy {
       zoom: 1,
       noteZoom: 1,
     });
+    if (template !== 'empty') document.sheets = [emptyNotesSheet('Notes')];
     this.openDocument(document, false);
     this.workbookEditing.set(true);
     this.markNewDocumentEdited();
@@ -4702,22 +4696,31 @@ export class App implements OnInit, OnDestroy {
   protected deleteNote(id: string): void {
     if (!this.requireKernel() || !this.notePages().some(note => note.id === id)) return;
     this.commitNoteDraftIfNeeded(false);
-    const active = this.activeNoteId(), previousSelection = this.selectedId();
-    this.selectCell(id); this.deleteSelected();
-    if (id !== active) { this.selectCell(previousSelection); return; }
+    this.recordHistory(true, 'Delete note');
+    this.cells.update(cells => cells.filter(cell => cell.id !== id));
+    this.noteOrder.update(order => order.filter(page => page !== id));
+    this.noteParents.set(this.validNoteParents());
+    this.dropCellDrafts([id]);
+    if (this.editorCellId === id) {
+      this.editorCellId = null;
+      this.syncEditor();
+    }
     const next = this.firstListedNote();
-    if (next) {
-      this.activeNoteId.set(next.id); this.noteDraft.set(next.source);
-      const [sheet] = splitCellId(next.id);
-      if (sheet !== this.activeSheet()) this.switchSheet(sheet);
-      this.selectCell(next.id);
-    } else this.noteDraft.set('');
+    this.splitNotes.update(ids => ids.map(page => page === id ? next?.id ?? '' : page));
+    if (this.activeNoteId() === id) {
+      this.activeNoteId.set(next?.id ?? '');
+      this.noteDraft.set(next?.source ?? '');
+    }
+    void this.evaluateGraph();
   }
 
   protected openReferencedCell(cellId: string): void {
     this.showInspector();
     this.commitNoteDraftIfNeeded();
-    // The cell may live on another sheet than the one shown in the grid.
+    if (this.viewMode() === 'split' && this.splitViews()[this.activeSplitPane()] === 'notes') {
+      const grid = this.splitViews().indexOf('sheet');
+      if (grid >= 0) this.activateSplitPane(grid);
+    }
     const [sheet] = splitCellId(cellId);
     if (sheet !== this.activeSheet()) this.switchSheet(sheet);
     this.selectCell(cellId);
@@ -6486,11 +6489,12 @@ export class App implements OnInit, OnDestroy {
     ) {
       this.sheetName.set(sheets.first);
       this.extraSheets.set([...sheets.extra]);
-      this.storedLayouts.set(
-        Object.fromEntries(sheets.extra.map((name) => [name, sheets.layouts[name] ?? DEFAULT_SHEET_LAYOUT])),
-      );
-      this.applyLayout(sheets.layouts[sheets.first] ?? DEFAULT_SHEET_LAYOUT);
-      this.activeSheet.set('');
+      const selectedSheet = splitCellId(snapshot.selectedId)[0];
+      const active = sheets.extra.includes(selectedSheet) ? selectedSheet : '';
+      this.storedLayouts.set(Object.fromEntries(['', ...sheets.extra].map(prefix =>
+        [prefix, sheets.layouts[prefix || sheets.first] ?? DEFAULT_SHEET_LAYOUT])));
+      this.applyLayout(sheets.layouts[active || sheets.first] ?? DEFAULT_SHEET_LAYOUT);
+      this.activeSheet.set(active);
     }
     if (sheets && snapshot.worksheetSize !== undefined) {
       const prefix = snapshot.worksheetSize;
@@ -6537,15 +6541,65 @@ export class App implements OnInit, OnDestroy {
     }, 3000);
   }
 
-  private firstEmptyCellId(): string | null {
-    const populated = this.definitionMap(), covered = this.coveredCells();
-    for (const row of this.rows()) {
-      for (const column of this.columns()) {
-        const id = this.cellId(column, row);
-        if (!populated.has(id) && !covered.has(id)) return id;
-      }
+  protected readonly notesSheet = computed(() => noteWorksheet(this.sheetNames(), this.cells()));
+  protected readonly pagesToMove = computed(() =>
+    this.notePages().filter(page => splitCellId(page.id)[0] !== this.notesSheet()));
+
+  private ensureNotesSheet(sheet: string): void {
+    if (this.extraSheets().includes(sheet)) return;
+    this.extraSheets.update(names => [...names, sheet]);
+    this.storedLayouts.update(layouts => ({...layouts, [sheet]: DEFAULT_SHEET_LAYOUT}));
+  }
+
+  protected async moveNotePages(): Promise<void> {
+    if (this.appRun() || !this.requireKernel() || !this.pagesToMove().length) return;
+    this.commitNoteDraftIfNeeded();
+    if (this.cellDraftsForStorage() || this.actionWorkspacePanel?.hasUnappliedDrafts) {
+      this.evaluationError = 'Apply or discard pending cell and action edits before moving notes.';
+      return;
     }
-    return null;
+    await this.queueCellMove(async () => {
+      const generation = this.workbookCommands.generation;
+      const sheet = this.notesSheet();
+      const ordered = sortNotes(this.notePages(), 'manual', this.noteOrder(), note => this.noteTitle(note));
+      const allocate = pageAllocator(sheet, this.cells(), []);
+      const targets: Record<string, string> = {};
+      const labels = new Set(this.cells()
+        .filter(cell => splitCellId(cell.id)[0] === sheet && !isNotePage(cell))
+        .map(cell => cell.name));
+      for (const page of ordered) {
+        if (page.name && labels.has(page.name)) {
+          throw new Error('Rename one of the cells labelled "' + page.name + '" before moving notes.');
+        }
+        if (page.name) labels.add(page.name);
+        if (splitCellId(page.id)[0] !== sheet) targets[page.id] = allocate(page);
+      }
+      const [source] = Object.keys(targets);
+      if (!source) return;
+      const document = this.currentDraftDocument();
+      const sheets = this.sheetNames();
+      if (!sheets.includes(sheet)) {
+        sheets.push(sheet);
+        document.sheets = [...(document.sheets ?? []), emptyNotesSheet(sheet)];
+      }
+      const command = await this.runtime.moveWorkbookCells(
+        cloneCells(this.cells()), source, targets[source], undefined, sheets,
+        this.imports(), this.sharedCode(), document, targets,
+      );
+      if (generation !== this.workbookCommands.generation) return;
+      this.recordHistory(true, 'Move pages to ' + sheet, sheet);
+      this.ensureNotesSheet(sheet);
+      this.growSheetToFit(sheet, Object.values(targets), command.cells);
+      this.noteOrder.set(ordered.map(page => page.id));
+      const rename = (id: string) => targets[id] ?? id;
+      this.renameInNoteOrder(rename);
+      this.cells.set(sortCells(command.cells));
+      this.activeNoteId.update(rename);
+      this.noteDraft.set(this.definitionAt(this.activeNoteId())?.source ?? '');
+      this.editorCellId = null;
+      this.syncEditor();
+      this.completeCellMove(command.graph, command.actions);
+    });
   }
 
   private commitNoteDraftIfNeeded(evaluate = true): void {
@@ -6668,7 +6722,7 @@ export class App implements OnInit, OnDestroy {
     this.redoStack.length = 0;
     this.resetNoteHistoryGroup();
     this.updateHistoryState();
-    this.selectedId.set(document.cells[0]?.id ?? 'A1');
+    this.selectedId.set(document.cells.find(cell => !splitCellId(cell.id)[0])?.id ?? 'A1');
     this.selectedIds.set(new Set([this.selectedId()]));
     this.selectionAnchor = this.selectedId();
     this.resetCellDrafts();
@@ -6677,20 +6731,7 @@ export class App implements OnInit, OnDestroy {
     if (firstNote !== undefined) {
       this.activeNoteId.set(firstNote.id);
       this.noteDraft.set(firstNote.source);
-      const noteSheet = splitCellId(firstNote.id)[0];
-      if (this.viewMode() === 'notes') {
-        this.switchSheet(noteSheet);
-        this.selectCell(firstNote.id);
-      } else if (this.viewMode() === 'split') {
-        // Notes are known from source, even before the kernel starts. Initialize
-        // each note pane on its note's worksheet; leave other panes on sheet one.
-        this.splitSheets.set(this.splitViews().map(view => view === 'notes' ? noteSheet : ''));
-        this.splitNotes.set(this.splitViews().map(view => view === 'notes' ? firstNote.id : ''));
-        if (this.splitViews()[this.activeSplitPane()] === 'notes') {
-          this.switchSheet(noteSheet);
-          this.selectCell(firstNote.id);
-        }
-      }
+      this.splitNotes.set([firstNote.id, firstNote.id]);
     } else {
       this.activeNoteId.set('');
       this.noteDraft.set('');
@@ -7436,4 +7477,9 @@ function sameDraft(left: CellDraft, right: CellDraft): boolean {
     left.computation === right.computation &&
     (left.annotation ?? '') === (right.annotation ?? '')
   );
+}
+
+function emptyNotesSheet(name: string) {
+  const { columns, rows } = DEFAULT_SHEET_LAYOUT;
+  return { name, grid: { columns, rows }, layout: { columnWidths: {}, rowHeights: {} } };
 }

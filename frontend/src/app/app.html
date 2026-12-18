@@ -511,7 +511,7 @@
             <app-agent-cell-feedback [showOrigin]="agentActivity.showOrigins()" [inline]="true" [feedback]="feedback" />
           }
           <app-markdown-cell-editor [attr.data-cell-id]="pane.noteId" [attr.data-agent-pane]="pane.index"
-            [readOnly]="!kernelRunning() || !notesEditing()"
+            [readOnly]="!kernelRunning() || pendingMove() || !notesEditing()"
             [interactive]="kernelRunning()"
             [source]="pane.source"
             [evaluatedSource]="resultAt(pane.noteId)?.display ?? ''"
@@ -537,7 +537,7 @@
             <span aria-hidden="true">¶</span>
             <h2>No notes yet</h2>
             <p>Create a note page here. Worksheet text and headings stay in the grid unless Show in Notes is enabled.</p>
-            <button class="primary-button" type="button" (click)="createNote()">
+            <button class="primary-button" type="button" [disabled]="!kernelRunning() || pendingMove()" (click)="createNote()">
               Create first note
             </button>
           </div>
@@ -1285,7 +1285,7 @@
                     <option value="*">All sheets</option>
                     @for (tab of sheetTabs(); track tab.prefix) { <option [value]="tab.prefix">{{ tab.name }}</option> }
                   </select>
-                } @else {
+                } @else if (kind === 'sheet') {
                 <select [attr.aria-label]="index === 0 ? 'Left pane sheet' : 'Right pane sheet'" [value]="workspacePanes()[index].sheet" (change)="setSplitSheet(index, $any($event.target).value)">
                   @for (tab of sheetTabs(); track tab.prefix) { <option [value]="tab.prefix">{{ tab.name }}</option> }
                 </select>
@@ -1443,13 +1443,13 @@
           type="button"
           aria-label="New note"
           title="New note"
-          (click)="createNote()"
+          [disabled]="!kernelRunning() || pendingMove()" (click)="createNote()"
         >
           <app-ui-icon name="plus" />
         </button>
       </aside>
     } @else if (viewMode() === 'notes') {
-      <aside class="notes-sidebar" aria-label="Notes in this sheet">
+      <aside class="notes-sidebar" aria-label="Notes in this workbook">
         <div class="notes-sidebar-heading">
           <button
             class="icon-button collapse-notes-button"
@@ -1467,7 +1467,7 @@
             type="button"
             aria-label="New note"
             title="New note"
-            (click)="createNote()"
+            [disabled]="!kernelRunning() || pendingMove()" (click)="createNote()"
           >
             <app-ui-icon name="plus" />
           </button>
@@ -1487,6 +1487,13 @@
                 <input type="checkbox" aria-label="Show note previews" [checked]="notePreviews()" (change)="setNotePreviews($any($event.target).checked)" />
                 Show previews
               </label>
+              @if (pagesToMove().length; as count) {
+                <button class="secondary-button" type="button" [disabled]="!kernelRunning() || pendingMove()"
+                  title="Move all existing pages together. Grid text stays in place. You can undo this move."
+                  (click)="moveNotePages()">
+                  Move {{ count }} {{ count === 1 ? 'page' : 'pages' }} to {{ notesSheet() }}
+                </button>
+              }
             </section>
           </app-view-options>
         </div>

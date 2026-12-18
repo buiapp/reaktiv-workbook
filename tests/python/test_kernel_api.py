@@ -512,3 +512,19 @@ async def test_live_widget_inputs_answer_beside_running_action_and_update_progre
             await client.post('/v1/cancel-action', headers=AUTH, json={'name':'measure'})
             result = await pending
         assert next(cell for cell in result.json()['cells'] if cell['id']=='B1')['value'] == 100
+
+
+@pytest.mark.asyncio
+async def test_live_move_note_targets_onto_first_sheet(runtime):
+    async with client_for(kernel(runtime)) as client:
+        initial = await client.post('/v1/apply', headers=AUTH, json={
+            'sheets': ['Main', 'Other'], 'cells': [
+                {'id': 'Other!A1', 'kind': 'markdown', 'source': 'Page'},
+                {'id': 'Other!B2', 'kind': 'markdown', 'source': '[go](#note-A1)'},
+                {'id': 'Other!C1', 'kind': 'markdown', 'source': '[go](#note-B2)'}]})
+        reply = await client.post('/v1/move-workbook', headers=AUTH, json={
+            'expectedRevision': initial.json()['workbookRevision'], 'sourceId': 'Other!A1',
+            'targetId': 'A1', 'noteTargets': {'Other!A1': 'A1', 'Other!B2': 'A2'}})
+        assert reply.status_code == 200, reply.text
+        assert {c.id: c.source for c in runtime.workbook.document.cells} == {
+            'A1': 'Page', 'A2': '[go](#note-A1)', 'Other!C1': '[go](#note-Main.A2)'}
