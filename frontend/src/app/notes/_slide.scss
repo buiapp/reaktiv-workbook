@@ -18,6 +18,7 @@ article[data-theme='ocean'] {
   font-family: Georgia, serif;
 }
 .note-document {
+  box-sizing: border-box;
   display: block;
   width: 100%;
   min-width: 0;
@@ -91,4 +92,42 @@ article[data-layout='full'] .note-document {
   :host ::ng-deep article[data-layout='split'][data-columns='right'] .ProseMirror {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
+}
+
+article[data-slide-palette] {
+  flex-direction: column;
+  .note-document {
+    flex: none;
+    padding: var(--slide-padding);
+  }
+}
+:host ::ng-deep article .slide-brand {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2cqw;
+  margin: 0 4cqw 2cqh;
+  font-size: min(1.5cqw, 3cqh);
+  img {
+    max-width: 14cqw;
+    max-height: 5cqh;
+    object-fit: contain;
+  }
+  span {
+    margin-left: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+:host ::ng-deep article[data-slide-palette] .note-document .ProseMirror {
+  color: inherit;
+  font-size: calc(clamp(18px, min(2.35cqw, 4.5cqh), 56px) * var(--slide-scale));
+  :is(h1, h2, h3, h4) {
+    font-family: var(--heading-font);
+  }
+}
+.mini[data-slide-palette] strong {
+  color: var(--accent);
+  font-family: var(--heading-font);
 }

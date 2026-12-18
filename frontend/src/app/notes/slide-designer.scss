@@ -174,3 +174,37 @@ article {
     width: 120px;
   }
 }
+article.compact {
+  aspect-ratio: 4/3;
+}
+button[aria-expanded='true'] {
+  border-color: var(--purple);
+}
+.motion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  input {
+    width: 75px;
+    font: inherit;
+    padding: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+  }
+  select {
+    max-width: 100%;
+    text-transform: none;
+  }
+  .target {
+    flex: 1;
+    min-width: 100px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

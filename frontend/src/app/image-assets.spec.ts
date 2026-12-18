@@ -94,3 +94,8 @@ describe('durable note image saves',()=>{
   });
 });
 
+
+it('includes theme images alongside Markdown images when saving a workbook', () => {
+  const note = '```slide\ncustom: {"logo":"assets/0123456789abcdef.webp","backgroundImage": "assets/fedcba9876543210.png"}\n```';
+  expect(referencedAssets(note)).toEqual(['0123456789abcdef.webp', 'fedcba9876543210.png']);
+});

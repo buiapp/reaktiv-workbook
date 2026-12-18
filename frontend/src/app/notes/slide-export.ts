@@ -1,3 +1,4 @@
+import type { SlideTheme } from './slide-theme';
 import { toCanvas } from 'html-to-image';
 import { plotlySpecsToPng, PLOTLY_MIME_TYPE } from '../plotly-figure';
 import type { NoteNodeRenderer } from '../note-live-views';
@@ -9,6 +10,8 @@ export interface ExportPage {
   layout: string;
   theme: string;
   columns?: string;
+  custom?: SlideTheme;
+  compact?: boolean;
   renderer: NoteNodeRenderer;
 }
 
@@ -27,7 +30,7 @@ export function exportRenderer(renderer: NoteNodeRenderer): NoteNodeRenderer {
   };
 }
 
-async function capture(element: HTMLElement, signal: AbortSignal) {
+async function capture(element: HTMLElement, signal: AbortSignal, frameWidth: number) {
   const deadline = Date.now() + 20000;
   while (
     !element.querySelector('.ProseMirror') ||
@@ -43,6 +46,7 @@ async function capture(element: HTMLElement, signal: AbortSignal) {
     signal.throwIfAborted();
     const src = await plotlySpecsToPng(
       'data:' + PLOTLY_MIME_TYPE + ';base64,' + plot.dataset['exportPlot'],
+      element.dataset['slidePalette'],
     );
     if (!src.startsWith('data:image/png')) throw new Error('Could not render a chart.');
     const image = new Image();
@@ -75,16 +79,16 @@ async function capture(element: HTMLElement, signal: AbortSignal) {
   });
   // Fit long notes on one page without silently cropping the lower blocks.
   const frame = document.createElement('canvas');
-  frame.width = 1280;
+  frame.width = frameWidth;
   frame.height = 720;
   const ctx = frame.getContext('2d');
   if (!ctx) throw new Error('Canvas is unavailable.');
   ctx.fillStyle = getComputedStyle(element).backgroundColor;
-  ctx.fillRect(0, 0, 1280, 720);
-  const scale = Math.min(1280 / width, 720 / height);
+  ctx.fillRect(0, 0, frameWidth, 720);
+  const scale = Math.min(frameWidth / width, 720 / height);
   ctx.drawImage(
     canvas,
-    (1280 - width * scale) / 2,
+    (frameWidth - width * scale) / 2,
     (720 - height * scale) / 2,
     width * scale,
     height * scale,
@@ -97,17 +101,20 @@ export async function exportDeck(
   count: number,
   render: (index: number) => Promise<HTMLElement>,
   signal: AbortSignal,
+  aspect?: SlideTheme['aspect'],
 ) {
   const pdf = format === 'pdf' ? await (await import('pdf-lib')).PDFDocument.create() : null;
   const pptx = format === 'pptx' ? new (await import('pptxgenjs')).default() : null;
-  if (pptx) pptx.layout = 'LAYOUT_WIDE';
+  const compact = aspect === '4:3';
+  const pageWidth = compact ? 720 : 960;
+  if (pptx) pptx.layout = compact ? 'LAYOUT_4x3' : 'LAYOUT_WIDE';
   for (let i = 0; i < count; i++) {
     signal.throwIfAborted();
-    const png = await capture(await render(i), signal);
+    const png = await capture(await render(i), signal, compact ? 960 : 1280);
     signal.throwIfAborted();
     if (pdf) {
       const image = await pdf.embedPng(png);
-      pdf.addPage([960, 540]).drawImage(image, { x: 0, y: 0, width: 960, height: 540 });
+      pdf.addPage([pageWidth, 540]).drawImage(image, { x: 0, y: 0, width: pageWidth, height: 540 });
     } else if (pptx) {
       pptx.addSlide().addImage({ data: png, x: 0, y: 0, w: '100%', h: '100%' });
     }

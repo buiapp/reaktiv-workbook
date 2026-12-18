@@ -15,7 +15,12 @@
           [class.drop]="target() === i"
           (click)="select(i)"
         >
-          <span class="mini" [attr.data-theme]="thumb.theme" [attr.data-layout]="thumb.layout">
+          <span
+            class="mini"
+            [slideTheme]="slides()[i].background ? undefined : custom()"
+            [attr.data-theme]="thumb.theme"
+            [attr.data-layout]="thumb.layout"
+          >
             <strong>{{ thumb.title }}</strong>
             @for (block of thumb.blocks; track $index) {
               <span>{{ block }}</span>
@@ -56,6 +61,9 @@
       <label
         >Theme
         <select [value]="deck().theme" (change)="setTheme($any($event.target).value)">
+          @if (deck().custom; as saved) {
+            <option value="custom" [selected]="deck().theme === 'custom'">{{ saved.name }}</option>
+          }
           @for (name of themes; track name) {
             <option [selected]="name === deck().theme" [value]="name">{{ name }}</option>
           }
@@ -96,7 +104,116 @@
           </select></label
         >
       }
+      <button
+        [attr.aria-expanded]="panel() === 'theme'"
+        (click)="panel.set(panel() === 'theme' ? null : 'theme')"
+      >
+        Customize theme
+      </button>
+      <button
+        [attr.aria-expanded]="panel() === 'motion'"
+        (click)="panel.set(panel() === 'motion' ? null : 'motion')"
+      >
+        Animations
+        @if (cues().length) {
+          ({{ cues().length }})
+        }
+      </button>
     </div>
+    @if (panel() === 'theme') {
+      @if (current().background) {
+        <span>Set Background to From theme to see the deck theme on this slide.</span>
+      }
+      <app-slide-theme-editor [theme]="deck().custom" (changed)="editTheme($event)" />
+    }
+    @if (panel() === 'motion') {
+      <div class="motion">
+        <div class="tools">
+          <label
+            >Transition
+            <select (change)="change({ transition: $any($event.target).value })">
+              @for (name of transitions; track name) {
+                <option [selected]="name === (current().transition ?? 'none')">{{ name }}</option>
+              }
+            </select>
+          </label>
+          <label
+            >Duration (ms)
+            <input
+              #ms
+              type="number"
+              min="0"
+              max="5000"
+              [value]="current().duration ?? 350"
+              (change)="
+                ms.value && ms.validity.valid
+                  ? change({ duration: ms.valueAsNumber })
+                  : (ms.value = (current().duration ?? 350).toString())
+              "
+            />
+          </label>
+          <label
+            >Easing
+            <select (change)="change({ easing: $any($event.target).value })">
+              @for (name of easings; track name) {
+                <option [selected]="name === (current().easing ?? 'ease-out')">{{ name }}</option>
+              }
+            </select>
+          </label>
+          <button class="play" (click)="present.emit(index())">Preview animation</button>
+        </div>
+        @for (cue of cues(); track $index; let i = $index) {
+          <div class="tools">
+            <strong>{{ i + 1 }}</strong>
+            <span class="target"
+              >{{ cue.block }} · {{ blocks()[cue.block - 1] ?? 'Missing block' }}</span
+            >
+            <select
+              aria-label="Block animation"
+              (change)="updateCue(i, { effect: $any($event.target).value })"
+            >
+              @for (name of effects; track name) {
+                <option [selected]="cue.effect === name">{{ name }}</option>
+              }
+            </select>
+            <select
+              aria-label="Animation trigger"
+              (change)="updateCue(i, { trigger: $any($event.target).value })"
+            >
+              @for (name of triggers; track name) {
+                <option [selected]="cue.trigger === name" [value]="name">
+                  {{ name === 'click' ? 'On click' : name + ' previous' }}
+                </option>
+              }
+            </select>
+            <button aria-label="Animate earlier" [disabled]="!i" (click)="updateCue(i, {}, -1)">
+              ↑
+            </button>
+            <button
+              aria-label="Animate later"
+              [disabled]="i === cues().length - 1"
+              (click)="updateCue(i, {}, 1)"
+            >
+              ↓
+            </button>
+            <button (click)="updateCue(i)">Remove</button>
+          </div>
+        }
+        <label
+          >Animate a block
+          <select
+            #targetBlock
+            [disabled]="!available().length"
+            (change)="addCue(+targetBlock.value); targetBlock.selectedIndex = 0"
+          >
+            <option value="" selected disabled>Choose a block…</option>
+            @for (n of available(); track n) {
+              <option [value]="n">{{ n }} · {{ blocks()[n - 1] }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
     @for (key of [cellId() + ':' + index() + ':' + revision()]; track key) {
       <div class="tools insert">
         <strong>Insert</strong>
@@ -107,6 +224,8 @@
         <button (click)="editor.openLinkDialog()">Link</button>
       </div>
       <article
+        [slideTheme]="current().background ? undefined : custom()"
+        [class.compact]="custom()?.aspect === '4:3'"
         [attr.data-layout]="current().layout"
         [attr.data-theme]="current().background ?? deck().theme"
         [attr.data-columns]="current().columns"

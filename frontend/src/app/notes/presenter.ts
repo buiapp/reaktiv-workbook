@@ -1,3 +1,5 @@
+import { SlideThemeStyle } from './slide-theme';
+import { timeline, renderStep, enterSlide } from './slide-motion';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +9,7 @@ import {
   Injector,
   OnDestroy,
   afterNextRender,
+  afterRenderEffect,
   computed,
   input,
   linkedSignal,
@@ -20,11 +23,11 @@ import { ProseKitBlockEditorComponent } from '../prosekit-block-editor.component
 import { WorkbookFileService } from '../workbook-file.service';
 import { openSpeakerWindow } from './speaker-window';
 import type { ExportPage, SlideFormat } from './slide-export';
-import { layouts, presentation, themes } from './slides';
+import { layouts, presentation, themes, slideBlocks } from './slides';
 
 @Component({
   selector: 'app-presenter',
-  imports: [ProseKitBlockEditorComponent],
+  imports: [ProseKitBlockEditorComponent, SlideThemeStyle],
   host: { '(window:pagehide)': 'closeSpeaker()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './presenter.html',
@@ -51,6 +54,21 @@ export class Presenter implements OnDestroy {
   });
   protected readonly current = computed(() => Math.min(this.index(), this.slides().length - 1));
   protected readonly slide = computed(() => this.slides()[this.current()]);
+  private readonly audience = viewChild<ProseKitBlockEditorComponent>('audience');
+  protected readonly custom = computed(() =>
+    this.theme() === 'custom' ? this.deck().custom : undefined,
+  );
+  protected readonly savedTheme = computed(() => this.deck().custom);
+  protected readonly step = linkedSignal({ source: this.slide, computation: () => 0 });
+  protected readonly steps = computed(() => this.stepCount(this.current()));
+  private direction = 1;
+
+  private stepCount(index: number) {
+    const slide = this.slides()[index];
+    return slide?.animations
+      ? (timeline(slide, slideBlocks(slide.source).length).at(-1)?.step ?? 0)
+      : 0;
+  }
   protected readonly themes = themes;
   protected readonly layouts = layouts;
   protected readonly theme = linkedSignal(() => this.deck().theme);
@@ -97,6 +115,8 @@ export class Presenter implements OnDestroy {
     };
     speaker.update({
       position,
+      step: this.step(),
+      steps: this.steps(),
       count: this.slides().length,
       heading: title(position),
       next: title(position + 1),
@@ -112,7 +132,7 @@ export class Presenter implements OnDestroy {
     }
     this.error.set('');
     const speaker = openSpeakerWindow(
-      (delta) => this.go(this.current() + delta),
+      (delta) => this.advance(delta),
       () => this.toggleFreeze(),
       () => this.speaker.set(null),
     );
@@ -137,6 +157,7 @@ export class Presenter implements OnDestroy {
     const job = (this.job = new AbortController());
     const slides = this.slides();
     const theme = this.theme();
+    const custom = this.custom();
     const overrides = this.overrides();
     const renderer = this.frozen() ?? this.capture()();
     const filename = this.cellId().replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -159,6 +180,8 @@ export class Presenter implements OnDestroy {
             layout: overrides.get(i) ?? slide.layout,
             theme: slide.background ?? theme,
             columns: slide.columns,
+            custom: slide.background ? undefined : custom,
+            compact: custom?.aspect === '4:3',
             renderer: staticRenderer,
           });
           await new Promise<void>((resolve, reject) => {
@@ -176,6 +199,7 @@ export class Presenter implements OnDestroy {
           return this.outputPage()!.nativeElement;
         },
         job.signal,
+        custom?.aspect,
       );
       if (!job.signal.aborted)
         this.files.downloadBrowser(file, 'slides-' + filename + '.' + format);
@@ -204,6 +228,19 @@ export class Presenter implements OnDestroy {
   }
 
   constructor() {
+    let previous: number | undefined,
+      previousStep = -1;
+    afterRenderEffect((cleanup) => {
+      const root = this.audience()?.contentRoot();
+      if (!root) return;
+      const index = this.current(),
+        step = this.step();
+      const changed = index !== previous;
+      if (changed) enterSlide(root.closest('article')!, this.slide(), this.direction);
+      cleanup(renderStep(root, this.slide(), step, changed ? step === 0 : step > previousStep));
+      previous = index;
+      previousStep = step;
+    });
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
       this.stage().nativeElement.focus();
@@ -214,9 +251,37 @@ export class Presenter implements OnDestroy {
     this.overrides.update((old) => new Map(old).set(this.current(), value));
   }
 
-  protected go(index: number) {
-    if (index < 0 || index >= this.slides().length || index === this.current()) return;
+  protected reveal(event: MouseEvent) {
+    if (
+      this.step() >= this.steps() ||
+      event.defaultPrevented ||
+      !window.getSelection()?.isCollapsed
+    )
+      return;
+    if (
+      (event.target as Element).closest(
+        'a,button,input,textarea,select,.sheet-widget-node,.cell-value-node,iframe,video,audio',
+      )
+    )
+      return;
+    this.advance(1);
+  }
+
+  protected advance(delta: number) {
+    const next = this.step() + delta;
+    if (next >= 0 && next <= this.steps()) {
+      this.step.set(next);
+      this.stage().nativeElement.focus();
+    } else {
+      this.go(this.current() + delta, delta < 0);
+    }
+  }
+
+  private go(index: number, last = false) {
+    if (index < 0 || index >= this.slides().length) return;
+    this.direction = index < this.current() ? -1 : 1;
     this.index.set(index);
+    this.step.set(last ? this.stepCount(index) : 0);
     this.stage().nativeElement.focus();
   }
 
@@ -234,17 +299,17 @@ export class Presenter implements OnDestroy {
       case 'ArrowRight':
       case 'PageDown':
       case ' ':
-        this.go(this.current() + 1);
+        this.advance(1);
         break;
       case 'ArrowLeft':
       case 'PageUp':
-        this.go(this.current() - 1);
+        this.advance(-1);
         break;
       case 'Home':
         this.go(0);
         break;
       case 'End':
-        this.go(this.slides().length - 1);
+        this.go(this.slides().length - 1, true);
         break;
       default:
         return;

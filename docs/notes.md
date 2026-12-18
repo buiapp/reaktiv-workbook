@@ -110,6 +110,68 @@ Opening the designer leaves your note unchanged. Your first design edit
 adds explicit slide breaks and settings to the note. Adding headings
 inside a slide then keeps them together. Use **New slide** for a new page.
 
+### Make a theme
+
+In **Edit → Slides**, choose **Customize theme**. Name your theme and set
+its colors, heading and body fonts, type size and padding. Choose 16:9
+or 4:3, add a gradient or backdrop, and put a logo and footer on the slides.
+Chart colors apply to automatic Plotly series colors. A color you picked
+for a specific trace in Python still wins.
+
+Each note keeps one custom theme. Switch the **Theme** menu to a built-in
+preset and back to compare. Set a slide's **Background** to **From theme**
+to include it in the design. Save the workbook to share the deck, including
+its images. **Save to browser** adds a reusable copy to **My themes**.
+Use **Export JSON** and **Import JSON** to move a theme with its images
+between browsers.
+
+### Reveal an answer in stages
+
+Choose **Animations**. A transition plays as the slide opens. Choose
+**Animate a block** to reveal a heading, paragraph, list, chart or control.
+Use the arrows beside an effect to change the order. **Preview animation**
+opens the presentation at this slide. Escape returns to the designer.
+
+- **On click** waits for Next, →, Space or Page Down. **With previous**
+  starts at the same time as the preceding effect. **After previous**
+  waits for it to finish. A first automatic effect starts on slide entry.
+- **←** undoes a step before moving to the preceding slide. The presenter
+  window follows the same steps. Reduced motion keeps the steps and skips
+  the movement.
+- Effects target block positions, counting the heading as block 1. Check
+  the targets after inserting or moving text. Each block takes one effect.
+  PDF and PowerPoint include all blocks, even those hidden during playback.
+
+For example, try this in Source. The first advance reveals both figures
+and then highlights the profit. In a Python workbook, put the same Markdown
+in the string returned by the note's `@markdown` method.
+
+````markdown
+## Did we cover costs?
+
+Sales €900
+
+Costs €750
+
+Profit €150
+
+```slide
+theme: custom
+custom: {"name":"Midnight","background":"#101828","text":"#ffffff","accent":"#a3e635","aspect":"16:9"}
+transition: fade
+duration: 400
+easing: ease-out
+animate: 2 fade-in click
+animate: 3 slide-up with
+animate: 4 highlight after
+```
+````
+
+Transitions are `none`, `fade`, `slide`, `zoom`, `push` and `wipe`.
+Block effects are `appear`, `fade-in`, `slide-up`, `scale-in`, `highlight`
+and `fade-out`. Duration in milliseconds (0–5000) and easing apply to
+the transition and effects on that slide. Put settings before `notes:`.
+
 ### Choose a layout and add speaker notes
 
 The layout selector changes the current slide. The theme selector changes

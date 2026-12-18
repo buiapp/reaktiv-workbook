@@ -81,7 +81,10 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
         Can we afford a private show at the planetarium?
 
         ```slide
-        theme: graphite
+        theme: custom
+        custom: {"name":"Night sky","aspect":"16:9","background":"#0b1429","gradient":"#283458","accent":"#ffdc94","text":"#f5f7ff","footer":"Planetarium  /  One night under the stars","headingFont":"Georgia","padding":4}
+        transition: fade
+        animate: 2 slide-up after
         layout: title
         Ask for a show of hands. Would you book a 120-seat dome for €1,200?
         Use the right arrow to advance. Try Fullscreen and switch themes in the toolbar.
@@ -101,6 +104,7 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: split
+        transition: slide
         Try 70 tickets at €18. Ask the audience to predict the result.
         Click the slide background after using a slider so the arrow keys change slides again.
         ```
@@ -119,6 +123,13 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: dashboard
+        transition: wipe
+        duration: 500
+        animate: 3 fade-in click
+        animate: 4 fade-in with
+        animate: 5 scale-in after
+        notes:
+        Advance once to reveal sales, costs and then profit.
         Compare ticket sales with total costs. The venue fee stays fixed as attendance changes.
         ```
 
@@ -130,6 +141,8 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: statement
+        transition: zoom
+        animate: 1 highlight click
         Pause here. If we sell 70 tickets at €18, we lose €150.
         ```
 
@@ -139,6 +152,8 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: full
+        background: paper
+        transition: push
         Hover along the line. The dotted line is zero profit. Can the two lines meet before the room fills?
         ```
 
@@ -154,6 +169,8 @@ class PlanetariumWorksheet(Worksheet["LivePresentationsWorkbook"]):
 
         ```slide
         layout: default
+        transition: none
+        animate: 4 appear click
         Try €12 to make even a sellout unprofitable. Then try €21 with 70 guests.
         Step back to see the chart move. Home returns to the opening slide.
         ```"""

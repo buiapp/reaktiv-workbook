@@ -1,3 +1,5 @@
+import { SlideThemeEditor, SlideThemeStyle, type SlideTheme } from './slide-theme';
+import { effects, triggers, transitions, easings, type Cue } from './slide-motion';
 import {
   afterRenderEffect,
   ElementRef,
@@ -16,6 +18,7 @@ import { ProseKitBlockEditorComponent } from '../prosekit-block-editor.component
 import { PythonEditorComponent } from '../python-editor.component';
 import {
   columns,
+  slideBlocks,
   deckMarkdown,
   editableDeck,
   layouts,
@@ -26,7 +29,7 @@ import {
 
 @Component({
   selector: 'app-slide-designer',
-  imports: [ProseKitBlockEditorComponent, PythonEditorComponent],
+  imports: [SlideThemeEditor, SlideThemeStyle, ProseKitBlockEditorComponent, PythonEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './slide-designer.html',
   styleUrl: './slide-designer.scss',
@@ -103,6 +106,35 @@ export class SlideDesigner {
     const slides = this.slides().slice();
     slides[this.index()] = { ...this.current(), ...patch };
     this.write({ ...this.deck(), slides });
+  }
+  protected readonly panel = signal<'theme' | 'motion' | null>(null);
+  protected readonly transitions = transitions;
+  protected readonly effects = effects;
+  protected readonly triggers = triggers;
+  protected readonly easings = easings;
+  protected readonly blocks = computed(() => slideBlocks(this.current().source));
+  protected readonly custom = computed(() =>
+    this.deck().theme === 'custom' ? this.deck().custom : undefined,
+  );
+  protected readonly cues = computed(() => this.current().animations ?? []);
+  protected readonly available = computed(() =>
+    this.blocks()
+      .map((_, i) => i + 1)
+      .filter((n) => !this.cues().some((c) => c.block === n)),
+  );
+
+  protected editTheme(custom: SlideTheme | undefined) {
+    this.write({ ...this.deck(), custom, theme: custom ? 'custom' : 'paper' });
+  }
+  protected addCue(block: number) {
+    if (!this.available().includes(block)) return;
+    this.change({ animations: [...this.cues(), { block, effect: 'fade-in', trigger: 'click' }] });
+  }
+  protected updateCue(i: number, patch?: Partial<Cue>, delta = 0) {
+    const animations = this.cues().slice();
+    const [cue] = animations.splice(i, 1);
+    if (patch) animations.splice(i + delta, 0, { ...cue, ...patch });
+    this.change({ animations });
   }
   protected setTheme(theme: Deck['theme']) {
     this.write({ ...this.deck(), theme });

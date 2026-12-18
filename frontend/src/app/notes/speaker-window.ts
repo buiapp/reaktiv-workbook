@@ -1,6 +1,8 @@
 interface SpeakerState {
   position: number;
   count: number;
+  step?: number;
+  steps?: number;
   heading: string;
   next: string;
   notes: string;
@@ -95,12 +97,13 @@ export function openSpeakerWindow(
         (state.position + 1) +
         ' / ' +
         state.count +
+        (state.steps ? ' · Step ' + state.step + '/' + state.steps : '') +
         (state.frozen ? ' · Frozen' : ' · Live');
       heading.textContent = state.heading;
       notes.textContent = state.notes || 'No speaker notes for this slide.';
       next.textContent = state.next ? 'Up next · ' + state.next : 'End of presentation';
-      previous.disabled = state.position === 0;
-      forward.disabled = state.position === state.count - 1;
+      previous.disabled = state.position === 0 && !state.step;
+      forward.disabled = state.position === state.count - 1 && state.step === state.steps;
       toggle.textContent = state.frozen ? 'Resume live' : 'Freeze results';
     },
   };

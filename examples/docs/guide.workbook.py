@@ -539,6 +539,7 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         ```slide
         theme: graphite
         layout: title
+        transition: fade
         Ask the audience what they expect a one-point rate increase to cost.
         ```
 
@@ -564,6 +565,21 @@ class StartWorksheet(Worksheet["ReaktivWorkbookGuideWorkbook"]):
         ```slide
         layout: statement
         Try Freeze results, go back one slide, then Resume live.
+        ```
+
+        ---
+
+        ## Design your own slides
+
+        Choose **Edit → Slides → Customize theme** to set your colors, fonts and logo.
+
+        In **Animations**, choose a block to reveal. Press **→** now to try it.
+
+        **The payment is still live.** It is €{{ self.payment() }} per month.
+
+        ```slide
+        transition: slide
+        animate: 4 fade-in click
         ```
 
         ---

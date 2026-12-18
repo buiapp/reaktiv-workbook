@@ -826,6 +826,11 @@ export class ProseKitBlockEditorComponent implements AfterViewInit, OnChanges, O
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly commands = PROSEKIT_BLOCK_COMMANDS;
+  /** Available after the lazy editor mounts, including on a frozen slide. */
+  contentRoot(): HTMLElement | undefined {
+    return this.editor()?.view.dom;
+  }
+
   protected readonly editor = signal<Editor<BasicExtension> | null>(null);
   protected readonly slashRegex = /(?<!\S)\/(\S.*)?$/u;
   protected readonly cellRegex = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)?$/u;

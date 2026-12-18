@@ -50,6 +50,37 @@ const plotValue: MarkdownInterpolationValue = {
 };
 
 describe('Note page editor', () => {
+  it('advances through builds and rewinds from the following slide, including after freeze', async () => {
+    const {fixture, emitted} = await mountNote(
+      '# Start\n\nAnswer\n\n```slide\nanimate: 2 fade-in click\n```\n\n---\n\n## End',
+    );
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('.present-note')!.click();
+    const check = async (selector: string, visibility: string) => {
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(host.querySelector<HTMLElement>('dialog article ' + selector)?.style.visibility).toBe(visibility);
+      }, { timeout: 5000 });
+    };
+    await check('p', 'hidden');
+    const dialog = host.querySelector('dialog')!;
+    const key = (key: string) => {
+      dialog.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true}));
+      fixture.detectChanges();
+    };
+    key('ArrowRight');
+    await check('p', '');
+    key('ArrowRight');
+    await check('h2', '');
+    key('ArrowLeft');
+    await check('p', '');
+    Array.from(dialog.querySelectorAll('button')).find(b => b.textContent.includes('Freeze results'))!.click();
+    await check('p', '');
+    key('ArrowLeft');
+    await check('p', 'hidden');
+    expect(emitted).toEqual([]);
+  });
+
   it('freezes values and expressions across slides while the live note keeps updating', async () => {
     const source =
       '# First\n\n{{ amount }}\n\n---\n\n## Next\n\n{{ amount * 2 }}\n\n[Amount](#sheet-input:amount?type=range&min=0&max=100)';

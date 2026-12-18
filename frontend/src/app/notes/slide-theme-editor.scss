@@ -1,0 +1,66 @@
+:host {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+div,
+label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+div {
+  margin-top: 10px;
+  gap: 8px 12px;
+}
+.library {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+input,
+button,
+select {
+  max-width: 100%;
+  min-width: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 5px 7px;
+  accent-color: var(--purple);
+}
+button,
+select,
+input[type='color'] {
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--purple);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+input[type='color'] {
+  padding: 1px;
+  width: 32px;
+  height: 28px;
+}
+input[type='range'] {
+  width: 90px;
+  padding: 0;
+}
+span:not(:empty) {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}

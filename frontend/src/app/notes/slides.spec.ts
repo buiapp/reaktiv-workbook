@@ -68,3 +68,39 @@ describe('Slide designer Markdown', () => {
     expect(editableDeck(deckMarkdown(deck))).toEqual(deck);
   });
 });
+
+describe('Theme and motion metadata', () => {
+  it('keeps a custom theme and timed cues through Source and visual editing', () => {
+    const deck = editableDeck('## Sales\n\nOne\n\nTwo\n\n---\n\nNext');
+    deck.custom = {
+      name: 'Day',
+      footer: '{{ literal }} ``` ![x](image)',
+      aspect: '4:3',
+      palette: ['#ffeecc'],
+    };
+    deck.theme = 'custom';
+    Object.assign(deck.slides[0], {
+      transition: 'wipe',
+      duration: 0,
+      easing: 'ease-in',
+      animations: [
+        { block: 3, effect: 'slide-up', trigger: 'click' },
+        { block: 2, effect: 'highlight', trigger: 'after' },
+      ],
+      notes: 'animate: 2 appear with',
+    });
+    const text = deckMarkdown(deck);
+    expect(text).not.toContain('{{');
+    expect(editableDeck(text)).toEqual(deck);
+    expect(editableDeck(htmlToMarkdown(markdownToHtml(text)))).toEqual(deck);
+  });
+
+  it('keeps unsupported directives as private notes', () => {
+    const deck = presentation(
+      '# Test\n\n```slide\ntheme: custom\ncustom: {}\nduration: 9999\nanimate: 0 slide-up click\n```',
+    );
+    expect(deck.theme).toBe('paper');
+    expect(deck.slides[0].notes).toContain('duration: 9999');
+    expect(deck.slides[0].animations).toBeUndefined();
+  });
+});

@@ -1,3 +1,5 @@
+import { parseTheme, type SlideTheme } from './slide-theme';
+import { readMotion, type Motion } from './slide-motion';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -5,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 export const layouts = ['default', 'title', 'split', 'statement', 'dashboard', 'full'] as const;
 export const themes = ['paper', 'graphite', 'ocean'] as const;
 export const columns = ['equal', 'left', 'right'] as const;
-export interface Slide {
+export interface Slide extends Motion {
   source: string;
   layout: (typeof layouts)[number];
   notes: string;
@@ -14,11 +16,24 @@ export interface Slide {
 }
 export interface Deck {
   slides: Slide[];
-  theme: (typeof themes)[number];
+  theme: (typeof themes)[number] | 'custom';
+  custom?: SlideTheme;
   definitions: string[];
 }
 
 const parser = unified().use(remarkParse).use(remarkGfm);
+
+export function slideBlocks(source: string) {
+  return parser
+    .parse(source)
+    .children.filter((b) => b.type !== 'definition')
+    .map((b) =>
+      source
+        .slice(b.position!.start.offset, b.position!.end.offset)
+        .replace(/\s+/g, ' ')
+        .slice(0, 55),
+    );
+}
 
 // Slice original Markdown so live expressions, sized outputs and widget URLs survive.
 // Only top-level blocks can divide slides (never code, lists or block quotes).
@@ -63,14 +78,25 @@ export function editableDeck(source: string): Deck {
           continue;
         }
         const layout = layouts.find((value) => line.trim() === 'layout: ' + value);
-        const theme = themes.find((value) => line.trim() === 'theme: ' + value);
+        const theme = ([...themes, 'custom'] as const).find(
+          (value) => line.trim() === 'theme: ' + value,
+        );
         const background = themes.find((value) => line.trim() === 'background: ' + value);
         const ratio = columns.find((value) => line.trim() === 'columns: ' + value);
         if (layout) options.layout = layout;
         else if (theme) deck.theme = theme;
         else if (background) options.background = background;
         else if (ratio) options.columns = ratio;
-        else notes.push(line);
+        else if (line.startsWith('custom: ')) {
+          let custom;
+          try {
+            custom = parseTheme(JSON.parse(line.slice(8)));
+          } catch {
+            /* preserve malformed settings as cues */
+          }
+          if (custom) deck.custom = custom;
+          else notes.push(line);
+        } else if (!readMotion(line, options)) notes.push(line);
       }
       continue;
     }
@@ -89,24 +115,41 @@ export function editableDeck(source: string): Deck {
   }
   finish();
   if (!deck.slides.length) deck.slides.push({ source: '', layout: 'default', notes: '' });
+  if (deck.theme === 'custom' && !deck.custom) deck.theme = 'paper';
   return deck;
 }
 
 export function presentation(source: string) {
-  const { slides, theme, definitions } = editableDeck(source);
+  const { slides, theme, definitions, custom } = editableDeck(source);
   if (definitions.length) {
     for (const slide of slides) slide.source += '\n\n' + definitions.join('\n');
   }
-  return { slides, theme };
+  return { slides, theme, custom };
 }
 
 // Designer edits pin slide boundaries. Keep shared references once and theme on slide one.
-export function deckMarkdown({ slides, theme, definitions }: Deck): string {
+export function deckMarkdown({ slides, theme, definitions, custom }: Deck): string {
   const pages = slides.map((slide, index) => {
     const settings = ['layout: ' + slide.layout];
     if (!index) settings.unshift('theme: ' + theme);
     if (slide.background) settings.push('background: ' + slide.background);
     if (slide.columns && slide.columns !== 'equal') settings.push('columns: ' + slide.columns);
+    if (!index && custom) {
+      // Keep user text literal through workbook interpolation and Markdown fences.
+      settings.push(
+        'custom: ' +
+          JSON.stringify(custom)
+            .replaceAll('{{', '\\u007b\\u007b')
+            .replaceAll('`', '\\u0060')
+            .replaceAll('<', '\\u003c')
+            .replaceAll('!', '\\u0021'),
+      );
+    }
+    if (slide.transition) settings.push('transition: ' + slide.transition);
+    if (slide.duration !== undefined) settings.push('duration: ' + slide.duration);
+    if (slide.easing) settings.push('easing: ' + slide.easing);
+    for (const cue of slide.animations ?? [])
+      settings.push(`animate: ${cue.block} ${cue.effect} ${cue.trigger}`);
     if (slide.notes) settings.push('notes:', slide.notes);
     const fence = '`'.repeat(
       Math.max(3, ...Array.from(slide.notes.matchAll(/`+/g), (m) => m[0].length + 1)),

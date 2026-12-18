@@ -59,7 +59,11 @@ export function imageSources(markdown: string): string[] {
 
 /** The asset files a note uses. */
 export function referencedAssets(markdown: string): string[] {
-  return [...new Set(imageSources(markdown).map(assetName).filter((name): name is string => name !== null))];
+  const sources = imageSources(markdown);
+  for (const line of markdown.matchAll(/^ *custom: (.+)$/gm)) {
+    for (const match of line[1].matchAll(/"(?:logo|backgroundImage)"\s*:\s*"([^"]+)"/g)) sources.push(match[1]);
+  }
+  return [...new Set(sources.map(assetName).filter((name): name is string => name !== null))];
 }
 
 export function isEmbeddedImage(source: string): boolean {

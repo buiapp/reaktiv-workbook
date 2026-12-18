@@ -70,6 +70,24 @@ describe('chart render scheduling', () => {
     expect(plotting.newPlot).toHaveBeenCalledTimes(1);
   });
 
+  it('updates automatic trace colors when a slide theme changes', async () => {
+    const slide = document.createElement('article');
+    slide.dataset['theme'] = 'custom';
+    slide.dataset['slidePalette'] = '#ff0000,#00ff00';
+    chart.setAttribute('data-spec', spec(1));
+    slide.append(chart);
+    document.body.append(slide);
+    try {
+      await vi.waitFor(() => expect(plotting.newPlot).toHaveBeenCalledOnce());
+      expect(plotting.newPlot.mock.calls[0][2].colorway).toEqual(['#ff0000','#00ff00']);
+      delete slide.dataset['slidePalette'];
+      await vi.waitFor(() => expect(plotting.react).toHaveBeenCalledOnce());
+      expect(plotting.react.mock.calls[0][2].colorway).toBeUndefined();
+    } finally {
+      slide.remove();
+    }
+  });
+
   it('cleans up a pending render after removal and draws again on reconnection', async () => {
     let finish!: () => void;
     plotting.newPlot.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));

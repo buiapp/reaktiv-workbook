@@ -142,7 +142,17 @@ function releaseWebGL(root: HTMLElement): void {
   }
 }
 
+// Use a slide's colorway for automatic trace colors. Explicit trace colors survive.
+function slideColors(palette?: string) {
+  return palette ? { colorway: palette.split(',') } : {};
+}
+
 class PlotlyFigureElement extends HTMLElement {
+  private slide: HTMLElement | null = null;
+  private paletteObserver?: MutationObserver;
+  private renderedPalette?: string;
+  private get palette() { return this.slide?.dataset['slidePalette']; }
+
   static observedAttributes = ['data-spec'];
   /** Passive layout inspection must not report a chart as fitted before its draw completes. */
   get renderStatus(): 'ready' | 'pending' | 'error' {
@@ -239,6 +249,11 @@ class PlotlyFigureElement extends HTMLElement {
 
   connectedCallback(): void {
     this.style.display = 'block';
+    this.slide = this.closest('article[data-theme]');
+    if (this.slide) {
+      this.paletteObserver = new MutationObserver(() => void this.render());
+      this.paletteObserver.observe(this.slide, { attributes: true, attributeFilter: ['data-slide-palette'] });
+    }
     for (const event of this.pointerEvents) this.addEventListener(event, this.correctPointerScale, {capture: true, passive: true});
     this.addEventListener('webglcontextlost', this.handleContextLost, true);
     document.addEventListener('visibilitychange', this.visibilityChanged);
@@ -273,6 +288,8 @@ class PlotlyFigureElement extends HTMLElement {
     clearPlotlyPointerScale(this);
     this.generation++;
     document.removeEventListener('visibilitychange', this.visibilityChanged);
+    this.paletteObserver?.disconnect();
+    this.slide = null;
     this.intersectionObserver?.disconnect();
     this.intersectionObserver = null;
     this.resizeObserver?.disconnect();
@@ -302,6 +319,7 @@ class PlotlyFigureElement extends HTMLElement {
     if (this.rendering || !this.drawable()) return;
     this.rendering = true;
     try {
+      let palette: string | undefined;
       let encoded: string;
       let generation: number;
       do {
@@ -312,10 +330,11 @@ class PlotlyFigureElement extends HTMLElement {
           // Read the newest spec only when this chart gets a drawing slot.
           encoded = this.getAttribute('data-spec') ?? '';
           generation = this.generation;
-          await this.renderSpec(encoded, generation);
+          palette = this.palette;
+          await this.renderSpec(encoded, generation, palette);
         });
       } while (this.drawable() &&
-        ((this.getAttribute('data-spec') ?? '') !== encoded || generation !== this.generation || this.needsFit()));
+        ((this.getAttribute('data-spec') ?? '') !== encoded || generation !== this.generation || palette !== this.palette || this.needsFit()));
     } catch {
       if (this.isConnected) this.textContent = 'Could not draw this chart.';
     } finally {
@@ -323,9 +342,9 @@ class PlotlyFigureElement extends HTMLElement {
     }
   }
 
-  private async renderSpec(encoded: string, generation: number): Promise<void> {
+  private async renderSpec(encoded: string, generation: number, palette?: string): Promise<void> {
     if (encoded === '') return;
-    if (encoded === this.rendered) {
+    if (encoded === this.rendered && palette === this.renderedPalette) {
       if (!this.needsFit()) return;
       const module = await loadPlotly();
       if (!this.isConnected || generation !== this.generation) return;
@@ -354,6 +373,7 @@ class PlotlyFigureElement extends HTMLElement {
       margin: { l: 48, r: 16, t: 48, b: 40 },
       paper_bgcolor: 'rgba(0,0,0,0)',
       ...spec.layout,
+      ...slideColors(palette),
     };
     if (this.classList.contains('tile-chart')) {
       // Cell/graph tiles own their size. Every new Python figure may carry fixed
@@ -386,6 +406,7 @@ class PlotlyFigureElement extends HTMLElement {
     }
     correctPlotlyPointerScale(this);
     this.rendered = encoded;
+    this.renderedPalette = palette;
     this.fittedWidth = typeof layout['width'] === 'number' ? layout['width'] : 0;
     this.fittedHeight = typeof layout['height'] === 'number' ? layout['height'] : 0;
     // Python resamples this chart: zooming fetches the real points of the visible range.
@@ -414,7 +435,7 @@ export function withPlotlyPlaceholders(html: string): string {
 }
 
 /** Replace Plotly specs in exported text with PNG images drawn by plotly.js. */
-export async function plotlySpecsToPng(text: string): Promise<string> {
+export async function plotlySpecsToPng(text: string, palette?: string): Promise<string> {
   const specs = [...new Set([...text.matchAll(PLOTLY_DATA_URL)].map((match) => match[1]))];
   if (specs.length === 0) return text;
   const module = await loadPlotly();
@@ -424,7 +445,7 @@ export async function plotlySpecsToPng(text: string): Promise<string> {
       const spec = decodeSpec(encoded);
       const data = canUseWebGL() ? (spec.data ?? []) : withoutWebGL(spec.data ?? []).data;
       const png = await module.toImage(
-        { data, layout: { ...spec.layout, paper_bgcolor: '#fff' } },
+        { data, layout: { ...spec.layout, ...slideColors(palette), paper_bgcolor: '#fff' } },
         { format: 'png', width: 960, height: 540 },
       );
       result = result.replaceAll(`data:application/vnd.plotly.v1+json;base64,${encoded}`, png);

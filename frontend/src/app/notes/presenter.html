@@ -1,26 +1,31 @@
 <dialog #dialog aria-label="Presentation" (close)="exited.emit()" (keydown)="key($event)">
   <div #stage class="stage" tabindex="-1" (fullscreenchange)="updateFullscreen()">
-    @for (page of [current()]; track page + ':' + !!frozen()) {
-      <article
-        [attr.data-layout]="layout()"
-        [attr.data-theme]="slide().background ?? theme()"
-        [attr.data-columns]="slide().columns"
-        aria-label="Slide"
-        tabindex="0"
-      >
-        <app-prosekit-block-editor
-          class="note-document"
-          [source]="slide().source"
-          [documentKey]="cellId()"
-          [renderer]="activeRenderer()"
-          [values]="values()"
-          [evaluatedSource]="evaluatedSource()"
-          [widgetActivity]="widgetActivity()"
-          [readOnly]="true"
-          [interactive]="interactive() && !frozen()"
-        />
-      </article>
-    }
+    <div class="viewport" [class.framed]="!!custom()" [class.compact]="custom()?.aspect === '4:3'">
+      @for (page of [current()]; track page + ':' + !!frozen()) {
+        <article
+          [slideTheme]="slide().background ? undefined : custom()"
+          [attr.data-layout]="layout()"
+          [attr.data-theme]="slide().background ?? theme()"
+          [attr.data-columns]="slide().columns"
+          aria-label="Slide"
+          (click)="reveal($event)"
+          tabindex="0"
+        >
+          <app-prosekit-block-editor
+            #audience
+            class="note-document"
+            [source]="slide().source"
+            [documentKey]="cellId()"
+            [renderer]="activeRenderer()"
+            [values]="values()"
+            [evaluatedSource]="evaluatedSource()"
+            [widgetActivity]="widgetActivity()"
+            [readOnly]="true"
+            [interactive]="interactive() && !frozen()"
+          />
+        </article>
+      }
+    </div>
     @if (showNotes()) {
       <aside><strong>Speaker notes</strong>{{ slide().notes }}</aside>
     }
@@ -29,6 +34,8 @@
         @for (id of [page.index]; track 'export-' + id) {
           <article
             #outputPage
+            [slideTheme]="page.custom"
+            [class.compact]="page.compact"
             [attr.data-layout]="page.layout"
             [attr.data-theme]="page.theme"
             [attr.data-columns]="page.columns"
@@ -50,13 +57,22 @@
       </div>
     }
     <footer>
-      <button (click)="go(current() - 1)" [disabled]="current() === 0" aria-label="Previous slide">
+      <button
+        (click)="advance(-1)"
+        [disabled]="current() === 0 && !step()"
+        aria-label="Previous slide"
+      >
         ←
       </button>
-      <span aria-live="polite">{{ current() + 1 }} / {{ slides().length }}</span>
+      <span aria-live="polite"
+        >{{ current() + 1 }} / {{ slides().length }}
+        @if (steps()) {
+          · Step {{ step() }}/{{ steps() }}
+        }
+      </span>
       <button
-        (click)="go(current() + 1)"
-        [disabled]="current() + 1 === slides().length"
+        (click)="advance(1)"
+        [disabled]="current() + 1 === slides().length && step() === steps()"
         aria-label="Next slide"
       >
         →
@@ -75,6 +91,9 @@
         [value]="theme()"
         (change)="theme.set($any($event.target).value)"
       >
+        @if (savedTheme(); as customTheme) {
+          <option value="custom" [selected]="theme() === 'custom'">{{ customTheme.name }}</option>
+        }
         @for (name of themes; track name) {
           <option [selected]="name === theme()" [value]="name">{{ name }}</option>
         }

@@ -1,0 +1,171 @@
+@let t = current();
+<fieldset [disabled]="busy()">
+  <div>
+    <label
+      >Name <input #name maxlength="64" [value]="t.name" (change)="update({ name: name.value })"
+    /></label>
+    <label
+      >Aspect
+      <select #aspect (change)="update({ aspect: aspect.value === '4:3' ? '4:3' : '16:9' })">
+        <option [selected]="t.aspect === '16:9'">16:9</option>
+        <option [selected]="t.aspect === '4:3'">4:3</option>
+      </select>
+    </label>
+    @if (theme()) {
+      <button type="button" (click)="apply()">Use built-in theme</button>
+    } @else {
+      <button type="button" (click)="update({})">Apply custom theme</button>
+    }
+  </div>
+  <div>
+    @for (key of colors; track key) {
+      <label
+        >{{ key[0].toUpperCase() + key.slice(1) }}
+        <input #swatch type="color" [value]="t[key]" (input)="setColor(key, swatch.value)"
+      /></label>
+    }
+    <label
+      ><input
+        #blend
+        type="checkbox"
+        [checked]="!!t.gradient"
+        (change)="update({ gradient: blend.checked ? '#d9d4fa' : undefined })"
+      />
+      Gradient</label
+    >
+    @if (t.gradient) {
+      <input
+        aria-label="Gradient end"
+        #end
+        type="color"
+        [value]="t.gradient"
+        (input)="update({ gradient: end.value })"
+      />
+      <label
+        >{{ t.angle }}°
+        <input
+          #angle
+          type="range"
+          min="0"
+          max="360"
+          [value]="t.angle"
+          (input)="update({ angle: angle.valueAsNumber })"
+      /></label>
+    }
+  </div>
+  <div>
+    <label
+      >Headings
+      <select #heading (change)="update({ headingFont: fonts[heading.selectedIndex] })">
+        @for (font of fonts; track font) {
+          <option [selected]="t.headingFont === font">{{ font }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Body
+      <select #body (change)="update({ bodyFont: fonts[body.selectedIndex] })">
+        @for (font of fonts; track font) {
+          <option [selected]="t.bodyFont === font">{{ font }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Size {{ t.scale }}%
+      <input
+        #scale
+        type="range"
+        min="70"
+        max="150"
+        [value]="t.scale"
+        (input)="update({ scale: scale.valueAsNumber })"
+    /></label>
+    <label
+      >Padding {{ t.padding }}%
+      <input
+        #space
+        type="range"
+        min="0"
+        max="15"
+        [value]="t.padding"
+        (input)="update({ padding: space.valueAsNumber })"
+    /></label>
+  </div>
+  <div>
+    Chart colors
+    @for (color of t.palette; track $index; let i = $index) {
+      <input
+        #series
+        type="color"
+        [attr.aria-label]="'Chart color ' + (i + 1)"
+        [value]="color"
+        (input)="recolor(i, series.value)"
+      />
+    }
+    <button
+      type="button"
+      aria-label="Add chart color"
+      [disabled]="t.palette.length >= 12"
+      (click)="recolor(t.palette.length, t.accent)"
+    >
+      ＋
+    </button>
+    <button
+      type="button"
+      aria-label="Remove last chart color"
+      [disabled]="t.palette.length === 1"
+      (click)="update({ palette: t.palette.slice(0, -1) })"
+    >
+      −
+    </button>
+  </div>
+  <div>
+    <label
+      >Footer
+      <input
+        #footer
+        maxlength="120"
+        [value]="t.footer ?? ''"
+        (change)="update({ footer: footer.value })"
+    /></label>
+    @for (image of images; track image.key) {
+      <input
+        hidden
+        type="file"
+        #file
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        (change)="read(file, image.key)"
+      />
+      <button type="button" (click)="file.click()">
+        {{ t[image.key] ? 'Replace' : 'Add' }} {{ image.label }}
+      </button>
+      @if (t[image.key]) {
+        <button
+          type="button"
+          [attr.aria-label]="'Remove ' + image.label"
+          (click)="clearImage(image.key)"
+        >
+          ×
+        </button>
+      }
+    }
+  </div>
+  <div class="library">
+    <select
+      aria-label="My themes"
+      #library
+      (change)="apply(saved()[library.selectedIndex - 1]); library.selectedIndex = 0"
+    >
+      <option disabled selected>My themes</option>
+      @for (item of saved(); track item.name) {
+        <option>{{ item.name }}</option>
+      }
+    </select>
+    <button type="button" (click)="store()">Save to browser</button>
+    <button type="button" (click)="store(true)" [disabled]="!stored()">Forget saved theme</button>
+    <input hidden type="file" #json accept=".json,application/json" (change)="read(json)" />
+    <button type="button" (click)="json.click()">Import JSON</button>
+    <button type="button" (click)="download()">Export JSON</button>
+  </div>
+</fieldset>
+<span role="status">{{ message() }}</span>
