@@ -72,4 +72,4 @@ installs dataworkbook and keeps the earlier names working: `import reaktiv_workb
 the `reaktiv-workbook` commands. dataworkbook opens such workbooks either way and saves
 them with the new names.
 
-This is an early release (0.1). Keep important workbooks under version control.
+This is an early release. Keep important workbooks under version control.

@@ -16,6 +16,7 @@ if (!existsSync(notices)) throw new Error('Frontend third-party license notices 
 cpSync(notices, path.join(target, '3rdpartylicenses.txt'));
 rmSync(path.join(root, 'python/dataworkbook.egg-info'), {recursive: true, force: true});
 rmSync(path.join(root, 'build'), {recursive: true, force: true});
+rmSync(path.join(root, 'release/python'), {recursive: true, force: true});
 run('uv', ['build', '--no-sources', '--out-dir', 'release/python']);
 
 // `reaktiv-workbook` (packages/reaktiv-workbook): the earlier name, released with the same

@@ -1,6 +1,6 @@
 name: Publish to PyPI
 
-# Push a tag such as v0.1.0 (matching pyproject.toml's version) to publish it. Uses PyPI
+# Push a tag such as v0.2.0 (matching pyproject.toml's version) to publish it. Uses PyPI
 # trusted publishing: no token is stored; PyPI trusts this workflow in the `pypi` environment.
 on:
   push:

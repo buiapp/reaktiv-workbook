@@ -93,6 +93,31 @@ def test_handwritten_legacy_core_action_imports_preserve_aliases():
     assert namespace["command"] is dataworkbook.action
 
 
+def test_plain_imports_of_earlier_package_names_keep_their_binding_without_the_alias():
+    from dataworkbook.model import normalize_imports
+
+    imports = normalize_imports(
+        [
+            "import reaktiv_workbook",
+            "import reaktiv_workbook.tables as tables",
+            "import reactive_sheet as rs, json",
+            "import reaktiv_workbook.model",
+        ]
+    )
+    assert imports == (
+        "import dataworkbook as reaktiv_workbook",
+        "import dataworkbook.tables as tables",
+        "import dataworkbook as rs, json",
+        "import reaktiv_workbook.model",
+    )
+    namespace = {}
+    for statement in imports[:3]:
+        exec(statement, namespace)
+    assert namespace["reaktiv_workbook"] is dataworkbook
+    assert namespace["tables"] is dataworkbook.tables
+    assert namespace["rs"] is dataworkbook
+
+
 def test_legacy_script_requirements_are_read_without_becoming_user_packages():
     source = SheetDocument(name="Legacy requirements").dumps()
     source = source.replace('"reaktiv>=0.25.0"', '"reaktiv>=0.24"').replace('#   "dataworkbook>=0.2.0",\n', '')

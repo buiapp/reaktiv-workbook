@@ -936,6 +936,14 @@ def normalize_imports(imports: Iterable[str]) -> tuple[str, ...]:
         # Imports from the package's earlier names are saved with its current name.
         if isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] in _PACKAGE_NAMES[1:]:
             node.module = _PACKAGE_NAMES[0] + node.module[node.module.index(".") :] if "." in node.module else _PACKAGE_NAMES[0]
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                top, dot, rest = alias.name.partition(".")
+                # `import reaktiv_workbook.x` without `as` binds the old name; only the
+                # installed alias package keeps that working.
+                if top in _PACKAGE_NAMES[1:] and (alias.asname or not dot):
+                    alias.asname = alias.asname or top
+                    alias.name = _PACKAGE_NAMES[0] + dot + rest
         statements = [ast.unparse(node)]
         if isinstance(node, ast.ImportFrom) and node.module == "reaktiv":
             commands = [name for name in node.names if name.name in {"action", "BoundAction", "ActionDescriptor"}]
