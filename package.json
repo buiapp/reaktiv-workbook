@@ -1,6 +1,6 @@
 {
   "name": "dataworkbook",
-  "version": "0.1.17",
+  "version": "0.2.0",
   "scripts": {
     "ng": "ng",
     "sync:python": "node scripts/sync-python-package.mjs",

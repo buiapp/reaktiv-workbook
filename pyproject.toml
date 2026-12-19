@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dataworkbook"
-version = "0.1.17"
+version = "0.2.0"
 description = "Data Workbook: reactive Python workbooks with a browser IDE and command-line tools"
 readme = "docs/PYTHON-PACKAGE.md"
 license = "MIT"
