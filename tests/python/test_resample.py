@@ -34,6 +34,32 @@ def test_minmax_keeps_the_shape_and_every_peak():
     assert 123_457 in minmax_indices(y, 0, len(y), 1000)
 
 
+def test_resampling_keeps_peaks_after_the_last_full_bucket():
+    # With 2,000 buckets of 25, the last 1,999 samples used to miss the min/max scan.
+    x = np.arange(51_999)
+    y = np.zeros(len(x))
+    y[51_731], y[51_964] = 9.0, -7.0
+    chart = resampled(go.Figure(go.Scattergl(x=x, y=y, marker=dict(color=x))))
+    overview = json.loads(chart.spec())["data"][0]
+    assert max(overview["y"]) == 9 and min(overview["y"]) == -7
+    # The visible range (plus a point at the left edge) also has a remainder.
+    trace = view(chart.token, {"x": [9000, 51_998]})["traces"][0]
+    line = trace["data"]
+    assert line["x"] == line["marker.color"]
+    assert line["y"][line["x"].index(51_731)] == 9
+    assert line["y"][line["x"].index(51_964)] == -7
+
+
+def test_minmax_covers_the_whole_window_without_exceeding_the_point_budget():
+    y = np.full(67, np.nan)
+    y[0], y[-1] = 1000, -1000  # outside the window
+    y[61], y[63] = 4, -5
+    ids = minmax_indices(y, 4, 65, 16)
+    assert ids[0] == 4 and ids[-1] == 64
+    assert len(ids) <= 2 * 16 + 2 and np.all(np.diff(ids) > 0)
+    assert 61 in ids and 63 in ids
+
+
 def test_long_traces_are_resampled_automatically_and_zoom_returns_real_samples():
     workbook = ReactiveWorkbook({"np": np, "go": go})
     snapshot = workbook.apply(

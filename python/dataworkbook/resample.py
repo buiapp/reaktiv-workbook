@@ -117,18 +117,26 @@ class _Trace:
 
 def minmax_indices(y: np.ndarray, start: int, stop: int, buckets: int) -> np.ndarray:
     """Indices in ``[start, stop)`` that keep the shape of ``y``: the first and last point and the
-    minimum and maximum of each of ``buckets`` equal buckets (NaN ignored)."""
+    minimum and maximum of each of ``buckets`` nearly equal buckets (NaN ignored)."""
     count = stop - start
     if count <= 2 * buckets:
         return np.arange(start, stop)
-    size = count // buckets
-    usable = size * buckets
-    block = np.asarray(y[start : start + usable], dtype=float).reshape(buckets, size)
-    nan = np.isnan(block)
-    low = np.argmin(np.where(nan, np.inf, block), axis=1)
-    high = np.argmax(np.where(nan, -np.inf, block), axis=1)
-    base = start + np.arange(buckets) * size
-    return np.unique(np.concatenate([[start], base + low, base + high, [stop - 1]]))
+    size, extra = divmod(count, buckets)
+    # As in array_split, give the first 'extra' buckets one more sample each.
+    # Group equal widths so the entire window takes at most two vectorized passes.
+    ids = [np.array([start, stop - 1])]
+    for rows, width in ((extra, size + 1), (buckets - extra, size)):
+        if not rows:
+            continue
+        end = start + rows * width
+        block = np.asarray(y[start:end], dtype=float).reshape(rows, width)
+        nan = np.isnan(block)
+        low = np.argmin(np.where(nan, np.inf, block), axis=1)
+        high = np.argmax(np.where(nan, -np.inf, block), axis=1)
+        base = np.arange(start, end, width)
+        ids.extend((base + low, base + high))
+        start = end
+    return np.unique(np.concatenate(ids))
 
 
 def _coerce(bound: Any, dtype: np.dtype[Any]) -> "float | np.datetime64":
